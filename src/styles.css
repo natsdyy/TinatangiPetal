@@ -316,6 +316,13 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
     position: relative; top: auto; width: min(100%, calc(57dvh - 105px));
     max-height: none; aspect-ratio: 1; margin: 0 auto; border-radius: 22px;
   }
+  .page-shell.is-editor-collapsed .stage-card {
+    position: fixed; z-index: 8; top: 119px; right: 12px; bottom: calc(108px + env(safe-area-inset-bottom)); left: 12px;
+    width: auto; height: auto; max-height: none; aspect-ratio: auto; margin: 0;
+  }
+  .page-shell.is-editor-collapsed .art-frame { width: min(100%, calc(100dvh - 270px)); top: 49%; }
+  .page-shell.is-editor-collapsed .stage-halo { width: min(78%, 390px); }
+  .page-shell.is-editor-collapsed .stem-target.is-empty { width: 40px; height: 40px; left: calc(50% - 20px); }
   .page-shell:not(.is-wrapped) .customizer-card {
     position: fixed; z-index: 9; inset: auto 0 0; height: 46dvh; min-height: 285px;
     display: flex; flex-direction: column; border-radius: 22px 22px 0 0;

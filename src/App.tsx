@@ -130,7 +130,7 @@ export default function App() {
             onUndo={undo} onRedo={redo} onClear={() => { update(() => emptyBouquet); setSelected(FOCAL_SLOT); setShowSelection(false) }} />}
         </div>
       </header>
-      <main className={`page-shell ${giftView ? 'is-wrapped' : ''}`}>
+      <main className={`page-shell ${giftView ? 'is-wrapped' : ''} ${!giftView && !mobilePanelOpen ? 'is-editor-collapsed' : ''}`}>
         {giftView && <div className="gift-intro"><h1>{wrapped ? 'A bouquet for you' : 'Made with you in mind'}</h1><p>{wrapped ? 'A little surprise is waiting inside.' : 'A little joy, sent your way.'}</p></div>}
         {!giftView && <div className="page-intro">
           <div><h1>Build a bouquet<span>.</span></h1><p>Arrange your favorite blooms and send a little joy.</p></div>
