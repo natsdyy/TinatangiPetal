@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { KeyboardEvent } from 'react'
-import { ArrowDown, ArrowUp, Check, Download, Flower2, Leaf, Link2, Maximize2, Minus, Plus, RotateCw, Share2, StickyNote, Trash2, WrapText } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, ChevronDown, ChevronUp, Download, Flower2, Leaf, Link2, Maximize2, Minus, Plus, RotateCw, Share2, StickyNote, Trash2, WrapText } from 'lucide-react'
 import { flowers, greenery, wrappers } from '../data/bouquetAssets'
 import type { FlowerId, GreeneryId, WrapperId } from '../data/bouquetAssets'
 import { noteLimits } from '../data/bouquet'
@@ -82,7 +82,11 @@ export function CustomizerPanel(props: Props) {
 
   return (
     <section className={`customizer-card ${panelOpen ? 'is-open' : 'is-collapsed'}`} aria-label="Customize your bouquet">
-      <button type="button" className="mobile-panel-handle" aria-label={panelOpen ? 'Hide editor' : 'Show editor'} aria-expanded={panelOpen} onClick={onTogglePanel} />
+      <button type="button" className="mobile-panel-handle" aria-controls="customizer-content" aria-expanded={panelOpen} onClick={onTogglePanel}>
+        <span className="mobile-panel-grip" aria-hidden="true" />
+        <span>{panelOpen ? 'Hide controls' : 'Show controls'}</span>
+        {panelOpen ? <ChevronDown size={16} aria-hidden="true" /> : <ChevronUp size={16} aria-hidden="true" />}
+      </button>
       <div className="customizer-tabs" role="tablist" aria-label="Bouquet options">
         {tabs.map(({ id, name, icon: Icon }, index) => (
           <button type="button" key={id} id={`tab-${id}`} role="tab" aria-selected={tab === id} tabIndex={tab === id ? 0 : -1}
