@@ -14,6 +14,7 @@ type Props = {
   selected: number
   showSelection: boolean
   wrapped: boolean
+  readOnly: boolean
   animation: number
   onSelect: (index: number) => void
   onAdjust: (index: number, adjustment: Adjustment) => void
@@ -30,7 +31,7 @@ type Props = {
 
 type Drag = { index: number; id: number; x: number; y: number; width: number; height: number; adjustment: Pick<Stem, 'rotation' | 'scale' | 'x' | 'y'>; moved: boolean }
 
-export function BouquetStage({ bouquet, tab, selected, showSelection, wrapped, animation, onSelect, onAdjust, onCommit, onCancel, onUnwrap, onDropFlower, onAddStem, onNoteMove, onWrapperMove, onGreeneryMove }: Props) {
+export function BouquetStage({ bouquet, tab, selected, showSelection, wrapped, readOnly, animation, onSelect, onAdjust, onCommit, onCancel, onUnwrap, onDropFlower, onAddStem, onNoteMove, onWrapperMove, onGreeneryMove }: Props) {
   const drag = useRef<Drag | null>(null)
   const reduceMotion = useReducedMotion()
   const noteDrag = useRef<{ id: number; x: number; y: number; startX: number; startY: number; width: number; height: number } | null>(null)
@@ -40,7 +41,7 @@ export function BouquetStage({ bouquet, tab, selected, showSelection, wrapped, a
   const numberOfStems = bouquet.slots.filter(({ flowerId }) => flowerId).length
   const layerDrag = useRef<{ kind: 'wrapper' | 'greenery'; id: number; x: number; y: number; startX: number; startY: number; width: number; height: number } | null>(null)
   function startLayerDrag(event: PointerEvent<HTMLElement>, kind: 'wrapper' | 'greenery') {
-    if ((kind === 'wrapper' && tab !== 'wrapper') || (kind === 'greenery' && tab !== 'greenery')) return
+    if (readOnly || (kind === 'wrapper' && tab !== 'wrapper') || (kind === 'greenery' && tab !== 'greenery')) return
     const frame = event.currentTarget.closest('.art-frame')?.getBoundingClientRect()
     const position = kind === 'wrapper' ? bouquet.wrapperPosition : bouquet.greeneryPosition
     layerDrag.current = { kind, id: event.pointerId, x: event.clientX, y: event.clientY, startX: position.x, startY: position.y, width: frame?.width ?? 440, height: frame?.height ?? 440 }
@@ -57,7 +58,7 @@ export function BouquetStage({ bouquet, tab, selected, showSelection, wrapped, a
   function endLayerDrag() { if (layerDrag.current) { layerDrag.current = null; onCommit() } }
 
   function startDrag(event: PointerEvent<HTMLButtonElement>, index: number) {
-    if (tab !== 'flowers' || event.button !== 0 || drag.current) return
+    if (readOnly || tab !== 'flowers' || event.button !== 0 || drag.current) return
     const { rotation, scale, x, y } = bouquet.slots[index]
     const frame = event.currentTarget.closest('.art-frame')?.getBoundingClientRect()
     drag.current = { index, id: event.pointerId, x: event.clientX, y: event.clientY, width: frame?.width ?? 440, height: frame?.height ?? 440, adjustment: { rotation, scale, x, y }, moved: false }
@@ -90,7 +91,7 @@ export function BouquetStage({ bouquet, tab, selected, showSelection, wrapped, a
   }
 
   function startNoteDrag(event: PointerEvent<HTMLElement>) {
-    if (event.button !== 0) return
+    if (readOnly || event.button !== 0) return
     event.preventDefault()
     event.stopPropagation()
     const frame = event.currentTarget.closest('.art-frame')?.getBoundingClientRect()
@@ -106,12 +107,12 @@ export function BouquetStage({ bouquet, tab, selected, showSelection, wrapped, a
   }
 
   function endNoteDrag(event: PointerEvent<HTMLElement>) { if (noteDrag.current?.id === event.pointerId) { noteDrag.current = null; onCommit() } }
-  function startNoteResize(event: PointerEvent<HTMLButtonElement>) { event.preventDefault(); event.stopPropagation(); const frame = event.currentTarget.closest('.art-frame')?.getBoundingClientRect(); noteResize.current = { id: event.pointerId, scale: bouquet.note.scale, startX: event.clientX, width: frame?.width ?? 440 }; event.currentTarget.setPointerCapture(event.pointerId) }
+  function startNoteResize(event: PointerEvent<HTMLButtonElement>) { if (readOnly) return; event.preventDefault(); event.stopPropagation(); const frame = event.currentTarget.closest('.art-frame')?.getBoundingClientRect(); noteResize.current = { id: event.pointerId, scale: bouquet.note.scale, startX: event.clientX, width: frame?.width ?? 440 }; event.currentTarget.setPointerCapture(event.pointerId) }
   function moveNoteResize(event: PointerEvent<HTMLElement>) { const state = noteResize.current; if (!state || state.id !== event.pointerId) return; onNoteMove(bouquet.note.x, bouquet.note.y, Math.max(.65, Math.min(1.6, state.scale + (event.clientX - state.startX) / state.width))) }
   function endNoteResize(event: PointerEvent<HTMLElement>) { if (noteResize.current?.id === event.pointerId) { noteResize.current = null; onCommit() } }
 
   return (
-    <section className="stage-card" aria-label="Bouquet preview">
+    <section className={`stage-card ${readOnly ? 'gift-view-stage' : ''}`} aria-label={readOnly ? 'Gift bouquet' : 'Bouquet preview'}>
 
       <div className="art-frame" style={{ aspectRatio: `${ART_WIDTH} / ${ART_HEIGHT}` }}>
         <AnimatePresence initial={false}>
@@ -143,7 +144,7 @@ export function BouquetStage({ bouquet, tab, selected, showSelection, wrapped, a
                             transition={{ type: 'spring', duration: .45, delay: animation ? index * .045 : 0 }}
                           />
                         )}
-                        <button type="button" className={`stem-target ${active ? 'is-selected' : ''} ${flower ? '' : 'is-empty'}`}
+                        {!readOnly && <button type="button" className={`stem-target ${active ? 'is-selected' : ''} ${flower ? '' : 'is-empty'}`}
                           aria-label={`${slot.name}: ${flower?.name ?? 'Add flower'}`} aria-pressed={selected === index}
                           onPointerDown={(event) => startDrag(event, index)} onPointerMove={moveDrag}
                           onPointerUp={(event) => endDrag(event)} onPointerCancel={(event) => endDrag(event, true)}
@@ -152,13 +153,13 @@ export function BouquetStage({ bouquet, tab, selected, showSelection, wrapped, a
                           onDrop={(event) => { event.preventDefault(); const id = event.dataTransfer.getData('application/x-petal-flower'); if (flowers.some((item) => item.id === id)) onDropFlower(index, id as typeof flowers[number]['id']) }}
                         >
                           {!flower && <Plus size={15} />}
-                        </button>
+                        </button>}
                       </div>
                     )
                   })}
                 </div>
-                <img className={`wrapper-art layer-front ${tab === 'wrapper' ? 'is-draggable' : ''}`} style={wrapperStyle} src={wrapper.front} alt="" draggable={false} onPointerDown={(event) => startLayerDrag(event, 'wrapper')} onPointerMove={moveLayerDrag} onPointerUp={endLayerDrag} onPointerCancel={endLayerDrag} />
-                <AnimatePresence>{bouquet.note.enabled && <GiftNoteCard note={bouquet.note} onPointerDown={startNoteDrag} onPointerMove={moveNoteDrag} onPointerUp={endNoteDrag} onResizeStart={startNoteResize} onResizeMove={moveNoteResize} onResizeUp={endNoteResize} />}</AnimatePresence>
+                <img className={`wrapper-art layer-front ${!readOnly && tab === 'wrapper' ? 'is-draggable' : ''}`} style={wrapperStyle} src={wrapper.front} alt="" draggable={false} onPointerDown={(event) => startLayerDrag(event, 'wrapper')} onPointerMove={moveLayerDrag} onPointerUp={endLayerDrag} onPointerCancel={endLayerDrag} />
+                <AnimatePresence>{bouquet.note.enabled && <GiftNoteCard note={bouquet.note} onPointerDown={readOnly ? undefined : startNoteDrag} onPointerMove={readOnly ? undefined : moveNoteDrag} onPointerUp={readOnly ? undefined : endNoteDrag} onResizeStart={readOnly ? undefined : startNoteResize} onResizeMove={readOnly ? undefined : moveNoteResize} onResizeUp={readOnly ? undefined : endNoteResize} />}</AnimatePresence>
               </div>
             </motion.div>
           )}
@@ -166,14 +167,16 @@ export function BouquetStage({ bouquet, tab, selected, showSelection, wrapped, a
       </div>
       <AnimatePresence>
         {wrapped && (
-          <motion.div className="unwrap-overlay" exit={{ opacity: 0, scale: reduceMotion ? 1 : 1.08 }} transition={{ duration: .3 }}>
-            <div className="unwrap-icon"><Gift size={36} strokeWidth={1.3} /></div>
-            <h2>A bouquet for you</h2>
-            <button type="button" className="primary-button" onClick={onUnwrap}><Sparkles size={16} />Unwrap</button>
+          <motion.div className="unwrap-overlay" exit={{ opacity: 0 }} transition={{ duration: reduceMotion ? 0 : .75 }}>
+            <motion.div className="gift-cover" exit={{ y: reduceMotion ? 0 : 210, opacity: 0, scale: .9 }} transition={{ duration: .8 }}>
+              <div className="gift-cover-lid"><Gift size={38} strokeWidth={1.25} /></div>
+              <div className="gift-cover-front"><span className="gift-cover-ribbon" /><span className="gift-cover-label">A bouquet for you</span></div>
+            </motion.div>
+            <button type="button" className="primary-button unwrap-button" onClick={onUnwrap}><Sparkles size={16} /> Open your gift</button>
           </motion.div>
         )}
       </AnimatePresence>
-      {!wrapped && (
+      {!wrapped && !readOnly && (
         <div className="stage-footer">
           <span><MousePointer2 size={15} /> <span>Pick or freely move a stem</span></span>
           <button type="button" className="stem-count stem-count-button" onClick={onAddStem} title={numberOfStems >= 10 ? 'Unlock more stems' : 'Add another stem'} aria-label={numberOfStems >= 10 ? 'Unlock more stems' : 'Add another stem'}><Flower2 size={15} /> {numberOfStems}/{bouquet.slots.length} stems <Plus size={13} /></button>

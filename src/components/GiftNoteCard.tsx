@@ -25,7 +25,7 @@ export function GiftNoteCard({ note, onPointerDown, onPointerMove, onPointerUp, 
         {note.message && <p>{note.message}</p>}
         {note.from && <small>From {note.from}</small>}
       </div>
-      <button type="button" className="note-resize-handle" aria-label="Resize gift note" onPointerDown={onResizeStart} onPointerMove={onResizeMove} onPointerUp={onResizeUp} onPointerCancel={onResizeUp} />
+      {onResizeStart && <button type="button" className="note-resize-handle" aria-label="Resize gift note" onPointerDown={onResizeStart} onPointerMove={onResizeMove} onPointerUp={onResizeUp} onPointerCancel={onResizeUp} />}
     </motion.aside>
   )
 }

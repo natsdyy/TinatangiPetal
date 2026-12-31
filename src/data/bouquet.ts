@@ -51,7 +51,26 @@ function record(value: unknown): Record<string, unknown> {
 }
 
 export function readShare(search: string): Bouquet | null {
-  const raw = new URLSearchParams(search).get('bouquet')
+  const params = new URLSearchParams(search)
+  const compact = params.get('b')
+  if (compact) {
+    if (compact.length > 4000) return null
+    try {
+      const bytes = Uint8Array.from(atob(compact.replace(/-/g, '+').replace(/_/g, '/')), (character) => character.charCodeAt(0))
+      const [version, wrapperIndex, wrapperSize, wrapperWidth, wrapperHeight, wrapperX, wrapperY, greeneryWidth, greeneryHeight, greeneryX, greeneryY, greeneryMask, compactSlots, compactNote] = JSON.parse(new TextDecoder().decode(bytes))
+      if (version !== 1 || !Number.isInteger(wrapperIndex) || !wrappers[wrapperIndex] || !Array.isArray(compactSlots) || compactSlots.length !== slotLayout.length) return null
+      const data = {
+        wrapperId: wrappers[wrapperIndex].id, wrapperSize, wrapperWidth, wrapperHeight,
+        wrapperPosition: { x: wrapperX, y: wrapperY }, greeneryWidth, greeneryHeight,
+        greeneryPosition: { x: greeneryX, y: greeneryY },
+        greeneryIds: greenery.filter((_, index) => (greeneryMask & (1 << index)) !== 0).map(({ id }) => id),
+        slots: compactSlots.map((slot: number[]) => ({ flowerId: slot[0] ? flowers[slot[0] - 1]?.id : null, rotation: slot[1], scale: slot[2] / 100, x: slot[3], y: slot[4], layer: slot[5] })),
+        note: { enabled: compactNote[0] === 1, to: compactNote[1], from: compactNote[2], message: compactNote[3], theme: ['blush', 'sage', 'sunshine', 'lavender'][compactNote[4]], x: compactNote[5], y: compactNote[6], scale: compactNote[7] / 100, rotation: compactNote[8] },
+      }
+      return readShare(new URLSearchParams({ bouquet: JSON.stringify(data) }).toString())
+    } catch { return null }
+  }
+  const raw = params.get('bouquet')
   if (!raw || raw.length > 10000) return null
   try {
     const data = record(JSON.parse(raw))
@@ -108,6 +127,17 @@ export function readShare(search: string): Bouquet | null {
 
 export function shareUrl(bouquet: Bouquet): string {
   const url = new URL(window.location.href)
-  url.searchParams.set('bouquet', JSON.stringify(bouquet))
+  const values = [
+    1, wrappers.findIndex(({ id }) => id === bouquet.wrapperId), bouquet.wrapperSize, bouquet.wrapperWidth, bouquet.wrapperHeight,
+    bouquet.wrapperPosition.x, bouquet.wrapperPosition.y, bouquet.greeneryWidth, bouquet.greeneryHeight,
+    bouquet.greeneryPosition.x, bouquet.greeneryPosition.y,
+    greenery.reduce((mask, item, index) => mask | (bouquet.greeneryIds.includes(item.id) ? 1 << index : 0), 0),
+    bouquet.slots.map((slot) => [slot.flowerId ? flowers.findIndex(({ id }) => id === slot.flowerId) + 1 : 0, slot.rotation, Math.round(slot.scale * 100), slot.x, slot.y, slot.layer]),
+    [Number(bouquet.note.enabled), bouquet.note.to, bouquet.note.from, bouquet.note.message, ['blush', 'sage', 'sunshine', 'lavender'].indexOf(bouquet.note.theme), bouquet.note.x, bouquet.note.y, Math.round(bouquet.note.scale * 100), bouquet.note.rotation],
+  ]
+  const bytes = new TextEncoder().encode(JSON.stringify(values))
+  const token = btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+  url.searchParams.delete('bouquet')
+  url.searchParams.set('b', token)
   return url.href
 }
