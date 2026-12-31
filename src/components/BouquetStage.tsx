@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import type { CSSProperties, PointerEvent } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { Flower2, Gift, MousePointer2, Plus, Sparkles } from 'lucide-react'
+import { Flower2, MousePointer2, Plus, Sparkles } from 'lucide-react'
 import { flowers, greenery, wrappers } from '../data/bouquetAssets'
 import { clamp } from '../data/bouquet'
 import type { Adjustment, Bouquet, Stem } from '../data/bouquet'
@@ -166,11 +166,14 @@ export function BouquetStage({ bouquet, tab, selected, showSelection, wrapped, r
       <AnimatePresence>
         {wrapped && (
           <motion.div className="unwrap-overlay" exit={{ opacity: 0 }} transition={{ duration: reduceMotion ? 0 : .75 }}>
-            <motion.div className="gift-cover" exit={{ y: reduceMotion ? 0 : 210, opacity: 0, scale: .9 }} transition={{ duration: .8 }}>
-              <div className="gift-cover-lid"><Gift size={38} strokeWidth={1.25} /></div>
-              <div className="gift-cover-front"><span className="gift-cover-ribbon" /><span className="gift-cover-label">A bouquet for you</span></div>
+            <motion.div className="kraft-sleeve" exit={{ y: reduceMotion ? 0 : 330, opacity: 0, rotate: reduceMotion ? 0 : -5 }} transition={{ duration: .8, ease: 'easeInOut' }} aria-hidden="true">
+              <div className="kraft-sleeve-back" />
+              <div className="kraft-sleeve-front" />
+              <div className="kraft-sleeve-fold" />
+              <div className="kraft-sleeve-twine" />
+              <div className="kraft-sleeve-label">A bouquet for you</div>
             </motion.div>
-            <button type="button" className="primary-button unwrap-button" onClick={onUnwrap}><Sparkles size={16} /> Open your gift</button>
+            <button type="button" className="primary-button unwrap-button" onClick={onUnwrap}><Sparkles size={16} /> Unwrap bouquet</button>
           </motion.div>
         )}
       </AnimatePresence>

@@ -141,13 +141,13 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
 .is-wrapped { max-width: 645px; }
 .is-wrapped .studio-grid { grid-template-columns: minmax(0, 1fr); }
 .unwrap-overlay { position: absolute; inset: 0; z-index: 6; display: grid; place-content: center; justify-items: center; gap: 15px; }
-.unwrap-overlay h2 { font: 400 clamp(38px, 9vw, 61px)/1 var(--serif); }
-.unwrap-icon { display: grid; place-items: center; width: 71px; height: 71px; border-radius: 50%; background: #fff7f5; color: var(--plum); box-shadow: 0 5px 19px #86536a19; }
-.gift-cover { position: relative; width: min(310px, 67vw); height: 270px; filter: drop-shadow(0 18px 20px #70415835); }
-.gift-cover-lid { position: absolute; z-index: 2; top: 2px; left: -5%; width: 110%; height: 68px; display: grid; place-items: center; color: #8d536f; background: #f8e5ed; border: 1px solid #d6b3c3; border-radius: 14px 14px 7px 7px; box-shadow: 0 6px 8px #7a4d5e24; }
-.gift-cover-front { position: absolute; inset: 54px 0 0; display: grid; place-items: center; overflow: hidden; background: linear-gradient(140deg,#fff8f2,#eacbd8); border: 1px solid #d8b6c4; border-radius: 7px 7px 17px 17px; }
-.gift-cover-ribbon { position: absolute; inset: 0 auto; width: 45px; background: #b47792a8; }
-.gift-cover-label { position: relative; padding: 12px 18px; background: #fffaf4; border-radius: 6px; transform: rotate(-4deg); font: 27px/1 var(--serif); box-shadow: 0 4px 9px #67435424; }
+.kraft-sleeve { position: relative; width: min(330px, 70vw); aspect-ratio: .76; filter: drop-shadow(0 20px 16px #69473b38); }
+.kraft-sleeve-back, .kraft-sleeve-front, .kraft-sleeve-fold { position: absolute; inset: 0; }
+.kraft-sleeve-back { background: linear-gradient(115deg, #d7b78e, #edd8b6 52%, #c99e72); clip-path: polygon(0 0, 50% 18%, 100% 0, 84% 68%, 62% 100%, 38% 100%, 16% 68%); }
+.kraft-sleeve-front { background: linear-gradient(135deg, #e6cba4 0%, #cfaa7d 49%, #e9cfac 50%, #bd9066 100%); clip-path: polygon(0 0, 50% 28%, 100% 0, 84% 69%, 62% 100%, 38% 100%, 16% 69%); box-shadow: inset 0 0 35px #8b613b35; }
+.kraft-sleeve-fold { background: linear-gradient(110deg, #f3dfbd, #d5b28b); clip-path: polygon(0 0, 50% 28%, 100% 0, 50% 48%); }
+.kraft-sleeve-twine { position: absolute; z-index: 2; left: 22%; top: 68%; width: 56%; height: 4%; border-top: 3px solid #8b6448; border-bottom: 3px solid #8b6448; transform: rotate(-2deg); }
+.kraft-sleeve-label { position: absolute; z-index: 3; top: 44%; left: 16%; width: 68%; padding: 11px 6px; text-align: center; background: #fff9eb; color: #795d50; border-radius: 4px; transform: rotate(-5deg); font: clamp(19px, 4vw, 27px)/1 var(--serif); box-shadow: 0 4px 9px #67435424; }
 .unwrap-button { position: relative; z-index: 3; }
 .gift-edit-button { display: flex; margin: 18px auto 0; }
 .gift-view-stage .wrapper-art, .gift-view-stage .layer-greenery, .gift-view-stage .gift-note { pointer-events: none; cursor: default; }
