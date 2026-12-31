@@ -2,6 +2,7 @@ import { flowers, greenery, wrappers } from './bouquetAssets'
 import type { FlowerId, GreeneryId, WrapperId } from './bouquetAssets'
 import { slotLayout, wrapperPositionLimits, wrapperSizeLimits } from './slotLayout'
 import type { WrapperPosition } from './slotLayout'
+import { deflateSync, inflateSync } from 'fflate'
 
 export type Stem = { flowerId: FlowerId | null; rotation: number; scale: number; x: number; y: number; layer: number }
 export type NoteTheme = 'blush' | 'sage' | 'sunshine' | 'lavender'
@@ -52,12 +53,13 @@ function record(value: unknown): Record<string, unknown> {
 
 export function readShare(search: string): Bouquet | null {
   const params = new URLSearchParams(search)
-  const compact = params.get('b')
+  const compact = params.get('b') ?? params.get('z')
   if (compact) {
     if (compact.length > 4000) return null
     try {
       const bytes = Uint8Array.from(atob(compact.replace(/-/g, '+').replace(/_/g, '/')), (character) => character.charCodeAt(0))
-      const [version, wrapperIndex, wrapperSize, wrapperWidth, wrapperHeight, wrapperX, wrapperY, greeneryWidth, greeneryHeight, greeneryX, greeneryY, greeneryMask, compactSlots, compactNote] = JSON.parse(new TextDecoder().decode(bytes))
+      const payload = params.has('z') ? inflateSync(bytes) : bytes
+      const [version, wrapperIndex, wrapperSize, wrapperWidth, wrapperHeight, wrapperX, wrapperY, greeneryWidth, greeneryHeight, greeneryX, greeneryY, greeneryMask, compactSlots, compactNote] = JSON.parse(new TextDecoder().decode(payload))
       if (version !== 1 || !Number.isInteger(wrapperIndex) || !wrappers[wrapperIndex] || !Array.isArray(compactSlots) || compactSlots.length !== slotLayout.length) return null
       const data = {
         wrapperId: wrappers[wrapperIndex].id, wrapperSize, wrapperWidth, wrapperHeight,
@@ -135,9 +137,10 @@ export function shareUrl(bouquet: Bouquet): string {
     bouquet.slots.map((slot) => [slot.flowerId ? flowers.findIndex(({ id }) => id === slot.flowerId) + 1 : 0, slot.rotation, Math.round(slot.scale * 100), slot.x, slot.y, slot.layer]),
     [Number(bouquet.note.enabled), bouquet.note.to, bouquet.note.from, bouquet.note.message, ['blush', 'sage', 'sunshine', 'lavender'].indexOf(bouquet.note.theme), bouquet.note.x, bouquet.note.y, Math.round(bouquet.note.scale * 100), bouquet.note.rotation],
   ]
-  const bytes = new TextEncoder().encode(JSON.stringify(values))
+  const bytes = deflateSync(new TextEncoder().encode(JSON.stringify(values)), { level: 9 })
   const token = btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
   url.searchParams.delete('bouquet')
-  url.searchParams.set('b', token)
+  url.searchParams.delete('b')
+  url.searchParams.set('z', token)
   return url.href
 }
