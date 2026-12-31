@@ -45,6 +45,31 @@ export function BouquetStage({ bouquet, tab, selected, selectedLight, onSelectLi
   const [viewerLightsOn, setViewerLightsOn] = useState(() => bouquet.lightStrands.some((strand) => strand.on))
   const [letterFrame, setLetterFrame] = useState(0)
   const letterTimers = useRef<number[]>([])
+  const pinch = useRef<{ points: Map<number, { x: number; y: number }>; distance: number; zoom: number } | null>(null)
+  const [stageZoom, setStageZoom] = useState(1)
+  function beginPinch(event: PointerEvent<HTMLElement>) {
+    const current = pinch.current ?? { points: new Map(), distance: 0, zoom: stageZoom }
+    current.points.set(event.pointerId, { x: event.clientX, y: event.clientY })
+    if (current.points.size === 2) {
+      const [a, b] = [...current.points.values()]
+      current.distance = Math.hypot(a.x - b.x, a.y - b.y)
+      current.zoom = stageZoom
+    }
+    pinch.current = current
+  }
+  function movePinch(event: PointerEvent<HTMLElement>) {
+    const current = pinch.current
+    if (!current || !current.points.has(event.pointerId)) return
+    current.points.set(event.pointerId, { x: event.clientX, y: event.clientY })
+    if (current.points.size < 2 || !current.distance) return
+    const [a, b] = [...current.points.values()]
+    setStageZoom(Math.max(1, Math.min(1.8, current.zoom * (Math.hypot(a.x - b.x, a.y - b.y) / current.distance))))
+    event.preventDefault()
+  }
+  function endPinch(event: PointerEvent<HTMLElement>) {
+    pinch.current?.points.delete(event.pointerId)
+    if (!pinch.current?.points.size) pinch.current = null
+  }
   useEffect(() => {
     // Decode and cache the transparent PNGs before the reveal remounts them.
     const paths = bouquet.slots.map((stem) => flowers.find((flower) => flower.id === stem.flowerId)?.path).filter((path): path is string => Boolean(path))
@@ -148,9 +173,9 @@ export function BouquetStage({ bouquet, tab, selected, selectedLight, onSelectLi
   function endNoteResize(event: PointerEvent<HTMLElement>) { if (noteResize.current?.id === event.pointerId) { noteResize.current = null; onCommit() } }
 
   return (
-    <section className={`stage-card ${readOnly ? 'gift-view-stage' : ''} ${wrapped ? 'gift-wrapped' : ''} ${readOnly && !wrapped && animation > 0 ? 'reveal-sequence' : ''}`} aria-label={readOnly ? 'Gift bouquet' : 'Bouquet preview'}>
+    <section className={`stage-card ${readOnly ? 'gift-view-stage' : ''} ${wrapped ? 'gift-wrapped' : ''} ${readOnly && !wrapped && animation > 0 ? 'reveal-sequence' : ''}`} aria-label={readOnly ? 'Gift bouquet' : 'Bouquet preview'} onPointerDown={beginPinch} onPointerMove={movePinch} onPointerUp={endPinch} onPointerCancel={endPinch}>
 
-      <div className="art-frame" style={{ aspectRatio: `${ART_WIDTH} / ${ART_HEIGHT}` }}>
+      <div className="art-frame" style={{ aspectRatio: `${ART_WIDTH} / ${ART_HEIGHT}`, transform: `translate(-50%, -50%) scale(${stageZoom})` }}>
         <AnimatePresence initial={false}>
           <motion.div className="art-reveal" initial={false} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ duration: .55, ease: 'easeOut' }}>
               <div className="bouquet-art">
