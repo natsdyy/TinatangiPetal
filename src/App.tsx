@@ -22,6 +22,7 @@ export default function App() {
   const [shared] = useState(() => readShare(window.location.search))
   const [history, setHistory] = useState<History>(() => ({ past: [], current: shared ?? initialBouquet, future: [] }))
   const [tab, setTab] = useState<Tab>('flowers')
+  const [mobilePanelOpen, setMobilePanelOpen] = useState(true)
   const [selected, setSelected] = useState(FOCAL_SLOT)
   const [showSelection, setShowSelection] = useState(false)
   const [wrapped, setWrapped] = useState(Boolean(shared))
@@ -144,8 +145,8 @@ export default function App() {
             onGreeneryMove={(x, y) => update((value) => ({ ...value, greeneryPosition: { x, y } }), false)}
             onDropFlower={(index, flowerId) => { patchStem(index, { flowerId, rotation: 0, scale: 1, x: 0, y: 0 }); setSelected(index); setShowSelection(true); setTab('flowers') }}
             onUnwrap={() => { setAnimation((value) => value + 1); setWrapped(false) }} />
-          {!giftView && <CustomizerPanel bouquet={bouquet} tab={tab} selected={selected} downloading={downloading}
-            onTab={setTab}
+          {!giftView && <CustomizerPanel panelOpen={mobilePanelOpen} onTogglePanel={() => setMobilePanelOpen((open) => !open)} bouquet={bouquet} tab={tab} selected={selected} downloading={downloading}
+            onTab={(nextTab) => { setTab(nextTab); setMobilePanelOpen(true) }}
             stemPickerRequest={stemPickerRequest}
             onSelectStem={selectStem}
             onWrapper={(wrapperId) => update((value) => ({ ...value, wrapperId }))}

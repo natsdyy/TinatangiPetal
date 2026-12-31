@@ -32,19 +32,17 @@ export const initialBouquet: Bouquet = {
 
 export const emptyBouquet: Bouquet = { ...initialBouquet, greeneryIds: [], slots: arrangement([]) }
 
-const palettes: { wrapperId: WrapperId; greeneryIds: GreeneryId[]; focal: FlowerId; accents: FlowerId[] }[] = [
-  { wrapperId: 'ivory', greeneryIds: ['eucalyptus', 'babys-breath'], focal: 'peony', accents: ['rose', 'tulip', 'daisy', 'carnation'] },
-  { wrapperId: 'blush', greeneryIds: ['babys-breath'], focal: 'hydrangea', accents: ['aster', 'tulip', 'lily', 'carnation'] },
-  { wrapperId: 'sage', greeneryIds: ['olive', 'babys-breath'], focal: 'sunflower', accents: ['daisy', 'daffodil', 'lily'] },
+const palettes: { wrapperId: WrapperId; greeneryIds: GreeneryId[]; blooms: FlowerId[] }[] = [
+  { wrapperId: 'ivory', greeneryIds: ['eucalyptus', 'babys-breath'], blooms: ['rose', 'daisy', 'peony', 'tulip', 'aster', 'carnation', 'lily', 'rose'] },
+  { wrapperId: 'blush', greeneryIds: ['babys-breath', 'silver-branch'], blooms: ['hydrangea', 'aster', 'tulip', 'carnation', 'peony', 'lily', 'tulip', 'aster'] },
+  { wrapperId: 'sage', greeneryIds: ['olive', 'fern-eucalyptus'], blooms: ['sunflower', 'daisy', 'daffodil', 'lily', 'sunflower', 'aster', 'daisy', 'daffodil'] },
 ]
 
 export function surpriseBouquet(current: Bouquet): Bouquet {
   const options = palettes.filter((palette) => palette.wrapperId !== current.wrapperId)
   const palette = options[Math.floor(Math.random() * options.length)]
-  const offset = Math.floor(Math.random() * palette.accents.length)
-  const { wrapperId, greeneryIds, focal, accents } = palette
-  return { ...current, wrapperId, greeneryIds, slots: arrangement(slotLayout.map((slot, index) =>
-    slot.id === 'focal' ? focal : accents[(index + offset) % accents.length])) }
+  const { wrapperId, greeneryIds, blooms } = palette
+  return { ...current, wrapperId, greeneryIds, wrapperSize: 100, wrapperWidth: 100, wrapperHeight: 100, wrapperPosition: { x: 0, y: 0 }, greeneryWidth: 100, greeneryHeight: 100, greeneryPosition: { x: 0, y: 0 }, slots: arrangement(blooms) }
 }
 
 function record(value: unknown): Record<string, unknown> {

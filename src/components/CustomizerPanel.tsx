@@ -49,6 +49,8 @@ type Props = {
   onCommit: () => void
   onExport: () => void
   onShare: () => void
+  panelOpen: boolean
+  onTogglePanel: () => void
 }
 
 function PanelHeading({ title, description }: { title: string; description: string }) {
@@ -56,7 +58,7 @@ function PanelHeading({ title, description }: { title: string; description: stri
 }
 
 export function CustomizerPanel(props: Props) {
-  const { bouquet, tab, selected, downloading, onTab, onWrapper, onWrapperSize, onWrapperPosition, onWrapperDimensions, onGreenery, onGreeneryDimensions, onFlower, onSelectStem, onAddFlower, onAdjust, onLayer, onNote, onCommit, onExport, onShare } = props
+  const { bouquet, tab, selected, downloading, onTab, onWrapper, onWrapperSize, onWrapperPosition, onWrapperDimensions, onGreenery, onGreeneryDimensions, onFlower, onSelectStem, onAddFlower, onAdjust, onLayer, onNote, onCommit, onExport, onShare, panelOpen, onTogglePanel } = props
   const stem = bouquet.slots[selected]
   const flower = flowers.find(({ id }) => id === stem.flowerId)
   const totalStems = bouquet.slots.filter((item) => item.flowerId).length
@@ -79,7 +81,8 @@ export function CustomizerPanel(props: Props) {
   }
 
   return (
-    <section className="customizer-card" aria-label="Customize your bouquet">
+    <section className={`customizer-card ${panelOpen ? 'is-open' : 'is-collapsed'}`} aria-label="Customize your bouquet">
+      <button type="button" className="mobile-panel-handle" aria-label={panelOpen ? 'Hide editor' : 'Show editor'} aria-expanded={panelOpen} onClick={onTogglePanel} />
       <div className="customizer-tabs" role="tablist" aria-label="Bouquet options">
         {tabs.map(({ id, name, icon: Icon }, index) => (
           <button type="button" key={id} id={`tab-${id}`} role="tab" aria-selected={tab === id} tabIndex={tab === id ? 0 : -1}
