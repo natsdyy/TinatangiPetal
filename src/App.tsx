@@ -132,7 +132,7 @@ export default function App() {
       <main className={`page-shell ${giftView ? 'is-wrapped' : ''}`}>
         {!giftView && <div className="page-intro">
           <div><h1>Build a bouquet<span>.</span></h1><p>Arrange your favorite blooms and send a little joy.</p></div>
-          <button type="button" className="primary-button surprise-button" onClick={surprise}><Sparkles size={17} strokeWidth={1.8} /> Surprise Me</button>
+          <button type="button" className="primary-button surprise-button" aria-label="Surprise Me" onClick={surprise}><Sparkles size={17} strokeWidth={1.8} /><span>Surprise Me</span></button>
         </div>}
         <div className="studio-grid">
           <BouquetStage bouquet={bouquet} tab={tab} selected={selected} wrapped={wrapped} readOnly={giftView} showSelection={!giftView && showSelection && tab === 'flowers'} animation={animation}

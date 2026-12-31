@@ -289,7 +289,47 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
   .customizer-card { position: relative; z-index: 2; }
   .customizer-content { padding: 21px 16px; }
 }
+@media (max-width: 600px) {
+  .site-header { position: relative; z-index: 3; }
+  .header-inner { min-height: 58px; }
+  .brand { font-size: 24px; }
+  .page-shell:not(.is-wrapped) { padding: 14px 12px calc(48dvh + 12px); width: 100%; }
+  .page-intro { align-items: center; flex-wrap: nowrap; gap: 8px; margin: 0 4px 12px; }
+  .page-intro h1 { font-size: clamp(34px, 9vw, 44px); white-space: nowrap; }
+  .page-intro p { display: none; }
+  .surprise-button { min-height: 35px; padding-inline: 10px; font-size: 11px; }
+  .studio-grid { display: block; }
+  .page-shell:not(.is-wrapped) .stage-card {
+    position: relative; top: auto; width: min(100%, calc(57dvh - 105px));
+    max-height: none; aspect-ratio: 1; margin: 0 auto; border-radius: 22px;
+  }
+  .page-shell:not(.is-wrapped) .customizer-card {
+    position: fixed; z-index: 9; inset: auto 0 0; height: 46dvh; min-height: 285px;
+    display: flex; flex-direction: column; border-radius: 22px 22px 0 0;
+    border-bottom: 0; box-shadow: 0 -10px 30px #7041581a;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .page-shell:not(.is-wrapped) .customizer-card::before {
+    content: ""; display: block; flex: none; width: 34px; height: 4px; margin: 8px auto 0;
+    border-radius: 20px; background: #d7c2cd;
+  }
+  .customizer-tabs { order: 2; flex: none; padding: 5px 7px 0; border-top: 1px solid var(--line); border-bottom: 0; }
+  .customizer-tabs button { min-height: 56px; padding-block: 6px; font-size: 10px; }
+  .customizer-tabs [aria-selected="true"]::after { inset: 0 14px auto; }
+  .customizer-content { order: 1; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px 18px 20px; }
+  .panel-heading { margin-bottom: 13px; }
+  .panel-heading h2 { font-size: 30px; }
+  .panel-heading p { font-size: 11px; margin-top: 3px; }
+  .stage-footer { bottom: 8px; }
+  .stage-footer > span:first-child { display: none; }
+  .stem-count { margin-left: auto; }
+  .is-wrapped { width: calc(100% - 24px); padding-top: 18px; }
+  .is-wrapped .stage-card { width: 100%; }
+}
 @media (max-width: 480px) {
+  .page-intro h1 { font-size: clamp(31px, 9vw, 39px); }
+  .surprise-button { min-width: 37px; padding-inline: 9px; }
+  .surprise-button span { display: none; }
   .customizer-tabs button { justify-content: flex-start; padding-top: 9px; white-space: normal; }
   .customizer-tabs button span { max-width: 59px; }
 }
