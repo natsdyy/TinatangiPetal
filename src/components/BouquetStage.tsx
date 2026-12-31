@@ -1,17 +1,23 @@
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties, PointerEvent } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Flower2, MousePointer2, Plus, Sparkles } from 'lucide-react'
 import { flowers, greenery, wrappers } from '../data/bouquetAssets'
 import { clamp } from '../data/bouquet'
 import type { Adjustment, Bouquet, Stem } from '../data/bouquet'
-import { ART_HEIGHT, ART_WIDTH, FLOWER_HEIGHT, FLOWER_WIDTH, getWrapperRect, slotLayout } from '../data/slotLayout'
+import { ART_HEIGHT, ART_WIDTH, FLOWER_HEIGHT, FLOWER_WIDTH, PHOTO_PICK_RECT, getWrapperRect, slotLayout } from '../data/slotLayout'
 import { GiftNoteCard } from './GiftNoteCard'
+import { StageLayers } from './StageLayers'
 
 type Props = {
+  layersHost: HTMLElement | null
+  onLayerEdit: (bouquet: Bouquet, commit?: boolean) => void
+  onExpandStage: () => void
   bouquet: Bouquet
-  tab: 'wrapper' | 'greenery' | 'flowers' | 'note' | 'share'
+  tab: 'wrapper' | 'greenery' | 'flowers' | 'decorations' | 'note' | 'share'
   selected: number
+  selectedLight: number
+  onSelectLight: (index: number) => void
   showSelection: boolean
   wrapped: boolean
   readOnly: boolean
@@ -26,24 +32,53 @@ type Props = {
   onNoteMove: (x: number, y: number, scale?: number) => void
   onWrapperMove: (x: number, y: number) => void
   onGreeneryMove: (x: number, y: number) => void
+  onPhotoPickMove: (x: number, y: number) => void
+  onLightMove: (index: number, x: number, y: number) => void
+  onLetterMove: (x: number, y: number) => void
 }
 
 
 type Drag = { index: number; id: number; x: number; y: number; width: number; height: number; adjustment: Pick<Stem, 'rotation' | 'scale' | 'x' | 'y'>; moved: boolean }
 
-export function BouquetStage({ bouquet, tab, selected, showSelection, wrapped, readOnly, animation, onSelect, onAdjust, onCommit, onCancel, onUnwrap, onDropFlower, onAddStem, onNoteMove, onWrapperMove, onGreeneryMove }: Props) {
+export function BouquetStage({ bouquet, tab, selected, selectedLight, onSelectLight, showSelection, wrapped, readOnly, animation, layersHost, onSelect, onAdjust, onCommit, onCancel, onUnwrap, onDropFlower, onAddStem, onNoteMove, onWrapperMove, onGreeneryMove, onPhotoPickMove, onLightMove, onLetterMove, onLayerEdit, onExpandStage }: Props) {
+  const [letterOpen, setLetterOpen] = useState(false)
+  const [viewerLightsOn, setViewerLightsOn] = useState(() => bouquet.lightStrands.some((strand) => strand.on))
+  const [letterFrame, setLetterFrame] = useState(0)
+  const letterTimers = useRef<number[]>([])
+  useEffect(() => {
+    // Decode and cache the transparent PNGs before the reveal remounts them.
+    const paths = bouquet.slots.map((stem) => flowers.find((flower) => flower.id === stem.flowerId)?.path).filter((path): path is string => Boolean(path))
+    for (const path of paths) {
+      const image = new Image()
+      image.src = path
+    }
+  }, [bouquet.slots])
+  function openLetter() {
+    if (!readOnly || letterOpen || letterFrame > 0) return
+    setLetterFrame(1)
+    for (const [index, delay] of [260, 520, 780].entries()) letterTimers.current.push(window.setTimeout(() => setLetterFrame(index + 2), delay))
+    letterTimers.current.push(window.setTimeout(() => setLetterOpen(true), 1050))
+  }
   const drag = useRef<Drag | null>(null)
+  const lightDrag = useRef<{ index: number; id: number; startX: number; startY: number; x: number; y: number; width: number; height: number } | null>(null)
+  const letterDrag = useRef<{ id: number; x: number; y: number; startX: number; startY: number; width: number; height: number } | null>(null)
+  function beginLetterDrag(event: PointerEvent<HTMLButtonElement>) { if (readOnly || tab !== 'decorations') return; const frame = event.currentTarget.closest('.art-frame')?.getBoundingClientRect(); letterDrag.current = { id: event.pointerId, x: bouquet.letter.x, y: bouquet.letter.y, startX: event.clientX, startY: event.clientY, width: frame?.width ?? 440, height: frame?.height ?? 440 }; event.currentTarget.setPointerCapture(event.pointerId) }
+  function moveLetterDrag(event: PointerEvent<HTMLButtonElement>) { const state = letterDrag.current; if (!state || state.id !== event.pointerId) return; onLetterMove(clamp(state.x + (event.clientX - state.startX) / state.width * 100, -60, 60), clamp(state.y + (event.clientY - state.startY) / state.height * 100, -55, 55)) }
+  function endLetterDrag(event: PointerEvent<HTMLButtonElement>) { if (letterDrag.current?.id === event.pointerId) { letterDrag.current = null; onCommit() } }
+  function beginLightDrag(event: PointerEvent<HTMLImageElement>, index: number) { if (readOnly || tab !== 'decorations') return; onSelectLight(index); const frame = event.currentTarget.closest('.art-frame')?.getBoundingClientRect(); const strand = bouquet.lightStrands[index]; lightDrag.current = { index, id: event.pointerId, startX: event.clientX, startY: event.clientY, x: strand.x, y: strand.y, width: frame?.width ?? 440, height: frame?.height ?? 440 }; event.currentTarget.setPointerCapture(event.pointerId) }
+  function moveLightDrag(event: PointerEvent<HTMLImageElement>) { const state = lightDrag.current; if (!state || state.id !== event.pointerId) return; onLightMove(state.index, clamp(state.x + (event.clientX - state.startX) / state.width * 100, -65, 65), clamp(state.y + (event.clientY - state.startY) / state.height * 100, -55, 55)) }
+  function endLightDrag(event: PointerEvent<HTMLImageElement>) { if (lightDrag.current?.id !== event.pointerId) return; lightDrag.current = null; onCommit() }
   const reduceMotion = useReducedMotion()
   const noteDrag = useRef<{ id: number; x: number; y: number; startX: number; startY: number; width: number; height: number } | null>(null)
   const noteResize = useRef<{ id: number; scale: number; startX: number; width: number } | null>(null)
   const wrapper = wrappers.find(({ id }) => id === bouquet.wrapperId) ?? wrappers[0]
   const wrapperStyle = Object.fromEntries(Object.entries(getWrapperRect(bouquet.wrapperSize, bouquet.wrapperPosition, bouquet.wrapperWidth, bouquet.wrapperHeight)).map(([key, value]) => [key, `${value}%`]))
   const numberOfStems = bouquet.slots.filter(({ flowerId }) => flowerId).length
-  const layerDrag = useRef<{ kind: 'wrapper' | 'greenery'; id: number; x: number; y: number; startX: number; startY: number; width: number; height: number } | null>(null)
-  function startLayerDrag(event: PointerEvent<HTMLElement>, kind: 'wrapper' | 'greenery') {
-    if (readOnly || (kind === 'wrapper' && tab !== 'wrapper') || (kind === 'greenery' && tab !== 'greenery')) return
+  const layerDrag = useRef<{ kind: 'wrapper' | 'greenery' | 'photo'; id: number; x: number; y: number; startX: number; startY: number; width: number; height: number } | null>(null)
+  function startLayerDrag(event: PointerEvent<HTMLElement>, kind: 'wrapper' | 'greenery' | 'photo') {
+    if (readOnly || (kind === 'wrapper' && tab !== 'wrapper') || (kind === 'greenery' && tab !== 'greenery') || (kind === 'photo' && tab !== 'decorations')) return
     const frame = event.currentTarget.closest('.art-frame')?.getBoundingClientRect()
-    const position = kind === 'wrapper' ? bouquet.wrapperPosition : bouquet.greeneryPosition
+    const position = kind === 'wrapper' ? bouquet.wrapperPosition : kind === 'greenery' ? bouquet.greeneryPosition : bouquet.photoPick
     layerDrag.current = { kind, id: event.pointerId, x: event.clientX, y: event.clientY, startX: position.x, startY: position.y, width: frame?.width ?? 440, height: frame?.height ?? 440 }
     event.currentTarget.setPointerCapture(event.pointerId)
   }
@@ -53,7 +88,8 @@ export function BouquetStage({ bouquet, tab, selected, showSelection, wrapped, r
     const x = clamp(Math.round((gesture.startX + (event.clientX - gesture.x) / gesture.width * 100) * 10) / 10, -18, 18)
     const y = clamp(Math.round((gesture.startY + (event.clientY - gesture.y) / gesture.height * 100) * 10) / 10, -16, 16)
     if (gesture.kind === 'wrapper') onWrapperMove(x, y)
-    else onGreeneryMove(x, y)
+    else if (gesture.kind === 'greenery') onGreeneryMove(x, y)
+    else onPhotoPickMove(x, y)
   }
   function endLayerDrag() { if (layerDrag.current) { layerDrag.current = null; onCommit() } }
 
@@ -157,12 +193,25 @@ export function BouquetStage({ bouquet, tab, selected, showSelection, wrapped, r
                     )
                   })}
                 </div>
+                {bouquet.lights.enabled && <img className={`light-decoration ${bouquet.lights.on ? 'is-on' : ''}`} src={bouquet.lights.asset === 'copy' ? '/assets/Decoration/Lights/Off/image copy.png' : bouquet.lights.on ? '/assets/Decoration/Lights/On/Lightson.png' : '/assets/Decoration/Lights/Off/Lightsoff.png'} alt="" draggable={false}
+                  style={{ left: `${4 + bouquet.lights.x}%`, top: `${36 + bouquet.lights.y}%`, width: `${bouquet.lights.width}%`, transform: `scale(${bouquet.lights.scale}) rotate(${bouquet.lights.rotation}deg)`, zIndex: bouquet.lights.layer < 0 ? 2 : bouquet.lights.layer > 0 ? 5 : 3 }} />}
+                {bouquet.lightStrands.map((strand, index) => { const lit = readOnly ? viewerLightsOn : strand.on; return <img key={index} className={`light-decoration ${index === selectedLight ? 'is-selected' : ''} ${!readOnly && tab === 'decorations' ? 'is-draggable' : ''} ${lit ? 'is-on' : ''}`} src={strand.asset === 'copy' ? lit ? '/assets/Decoration/Lights/On/image.png' : '/assets/Decoration/Lights/Off/image copy.png' : lit ? '/assets/Decoration/Lights/On/Lightson.png' : '/assets/Decoration/Lights/Off/Lightsoff.png'} alt={`Light strand ${index + 1}`} draggable={false} onPointerDown={(event) => beginLightDrag(event, index)} onPointerMove={moveLightDrag} onPointerUp={endLightDrag} onPointerCancel={endLightDrag}
+                  style={{ left: `${4 + strand.x}%`, top: `${36 + strand.y}%`, width: `${strand.width}%`, transform: `scale(${strand.scale}) rotate(${strand.rotation}deg)`, zIndex: strand.layer < 0 ? 2 : strand.layer > 0 ? 5 : 3 }} /> })}
                 <img className={`wrapper-art layer-front ${!readOnly && tab === 'wrapper' ? 'is-draggable' : ''}`} style={wrapperStyle} src={wrapper.front} alt="" draggable={false} onPointerDown={(event) => startLayerDrag(event, 'wrapper')} onPointerMove={moveLayerDrag} onPointerUp={endLayerDrag} onPointerCancel={endLayerDrag} />
+                {bouquet.photoPick.enabled && bouquet.photoPick.image && <div className={`photo-pick ${!readOnly && tab === 'decorations' ? 'is-draggable' : ''}`}
+                  style={{ left: `${PHOTO_PICK_RECT.left + bouquet.photoPick.x}%`, top: `${PHOTO_PICK_RECT.top + bouquet.photoPick.y}%`, width: `${PHOTO_PICK_RECT.width * bouquet.photoPick.width / 100}%`, height: `${PHOTO_PICK_RECT.height * bouquet.photoPick.height / 100}%`, transform: `scale(${bouquet.photoPick.scale})`, zIndex: bouquet.photoPick.layer < 0 ? 2 : bouquet.photoPick.layer > 0 ? 5 : 3 }}
+                  onPointerDown={(event) => startLayerDrag(event, 'photo')} onPointerMove={moveLayerDrag} onPointerUp={endLayerDrag} onPointerCancel={endLayerDrag} aria-label="Photo pick">
+                  <img className="photo-pick-image" src={bouquet.photoPick.image} alt="Your photo" draggable={false} />
+                  <img className="photo-pick-frame" src="/assets/Decoration/image.png" alt="" draggable={false} />
+                </div>}
+                {bouquet.letter.enabled && <button type="button" className="letter-decoration" onClick={openLetter} onPointerDown={beginLetterDrag} onPointerMove={moveLetterDrag} onPointerUp={endLetterDrag} onPointerCancel={endLetterDrag} aria-label={readOnly ? 'Open letter' : 'Letter decoration'} style={{ left: `${66 + bouquet.letter.x}%`, top: `${29 + bouquet.letter.y}%`, transform: `rotate(${bouquet.letter.rotation}deg) scale(${bouquet.letter.scale})`, zIndex: bouquet.letter.layer < 0 ? 2 : bouquet.letter.layer > 0 ? 6 : 3 }}><img src={`/assets/Decoration/Mail-Letter/${['1-Front.png', '2-Cracked.png', '3-OpenLetter.png', '4-Open.png'][letterFrame]}`} alt="" /></button>}
                 <AnimatePresence>{bouquet.note.enabled && <GiftNoteCard note={bouquet.note} onPointerDown={readOnly ? undefined : startNoteDrag} onPointerMove={readOnly ? undefined : moveNoteDrag} onPointerUp={readOnly ? undefined : endNoteDrag} onResizeStart={readOnly ? undefined : startNoteResize} onResizeMove={readOnly ? undefined : moveNoteResize} onResizeUp={readOnly ? undefined : endNoteResize} />}</AnimatePresence>
               </div>
             </motion.div>
         </AnimatePresence>
       </div>
+      {!wrapped && readOnly && bouquet.lightStrands.length > 0 && <button type="button" className="viewer-lights-toggle" onClick={() => setViewerLightsOn((value) => !value)} aria-pressed={viewerLightsOn}>{viewerLightsOn ? 'Turn lights off' : 'Turn lights on'}</button>}
+      <AnimatePresence>{letterFrame > 0 && readOnly && <motion.div className="letter-view-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => { setLetterOpen(false); setLetterFrame(0) }}><motion.div className="letter-view-card" initial={{ opacity: 0, scale: .45, y: 20 }} animate={{ opacity: 1, scale: letterOpen ? 1 : .82, y: 0 }} transition={{ type: 'spring', stiffness: 180, damping: 18 }} onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true" aria-label="Your letter"><button type="button" onClick={() => { setLetterOpen(false); setLetterFrame(0) }} aria-label="Close letter">×</button><img src={letterOpen ? '/assets/Decoration/Mail-Letter/5-Letter.png' : `/assets/Decoration/Mail-Letter/${['1-Front.png', '2-Cracked.png', '3-OpenLetter.png', '4-Open.png'][letterFrame]}`} alt="" /><p className={letterOpen ? 'is-visible' : ''}>{letterOpen ? bouquet.letter.message || 'A little message for you.' : ''}</p></motion.div></motion.div>}</AnimatePresence>
       <AnimatePresence>
         {wrapped && (
           <motion.div className="unwrap-overlay" exit={{ opacity: 0 }} transition={{ duration: reduceMotion ? 0 : .75 }}>
@@ -177,6 +226,9 @@ export function BouquetStage({ bouquet, tab, selected, showSelection, wrapped, r
           </motion.div>
         )}
       </AnimatePresence>
+      {!wrapped && !readOnly && (
+        <StageLayers bouquet={bouquet} change={onLayerEdit} commit={onCommit} expand={onExpandStage} host={layersHost} />
+      )}
       {!wrapped && !readOnly && (
         <div className="stage-footer">
           <span><MousePointer2 size={15} /> <span>Pick or freely move a stem</span></span>

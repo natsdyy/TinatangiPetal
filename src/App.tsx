@@ -11,6 +11,7 @@ import { FOCAL_SLOT } from './data/slotLayout'
 import { exportBouquet } from './exportBouquet'
 
 type History = { past: Bouquet[]; current: Bouquet; future: Bouquet[]; beforeEdit?: Bouquet }
+const LOCAL_DRAFT_KEY = 'tinatangi-blooms-draft-v1'
 
 function push(history: History, next: Bouquet): History {
   const before = history.beforeEdit ?? history.current
@@ -20,10 +21,18 @@ function push(history: History, next: Bouquet): History {
 
 export default function App() {
   const [shared] = useState(() => readShare(window.location.search))
-  const [history, setHistory] = useState<History>(() => ({ past: [], current: shared ?? initialBouquet, future: [] }))
+  const [history, setHistory] = useState<History>(() => {
+    if (shared) return { past: [], current: shared, future: [] }
+    try {
+      const saved = localStorage.getItem(LOCAL_DRAFT_KEY)
+      const draft = saved ? readShare(`?bouquet=${encodeURIComponent(saved)}`) : null
+      return { past: [], current: draft ?? initialBouquet, future: [] }
+    } catch { return { past: [], current: initialBouquet, future: [] } }
+  })
   const [tab, setTab] = useState<Tab>('flowers')
   const [mobilePanelOpen, setMobilePanelOpen] = useState(true)
   const [selected, setSelected] = useState(FOCAL_SLOT)
+  const [selectedLight, setSelectedLight] = useState(0)
   const [showSelection, setShowSelection] = useState(false)
   const [wrapped, setWrapped] = useState(Boolean(shared))
   const [giftView, setGiftView] = useState(Boolean(shared))
@@ -33,6 +42,7 @@ export default function App() {
   const [manualLink, setManualLink] = useState('')
   const [showStemUpgrade, setShowStemUpgrade] = useState(false)
   const [stemPickerRequest, setStemPickerRequest] = useState(0)
+  const [layersHost, setLayersHost] = useState<HTMLElement | null>(null)
   const { current: bouquet } = history
 
   useEffect(() => {
@@ -50,6 +60,11 @@ export default function App() {
     const timer = window.setTimeout(() => setNotice(''), 3800)
     return () => window.clearTimeout(timer)
   }, [notice])
+
+  useEffect(() => {
+    if (shared || giftView) return
+    try { localStorage.setItem(LOCAL_DRAFT_KEY, JSON.stringify(history.current)) } catch { /* storage can be unavailable */ }
+  }, [history.current, shared, giftView])
 
   function update(transform: (bouquet: Bouquet) => Bouquet, commit = true) {
     setHistory((history) => {
@@ -137,15 +152,19 @@ export default function App() {
           <button type="button" className="primary-button surprise-button" aria-label="Surprise Me" onClick={surprise}><Sparkles size={17} strokeWidth={1.8} /><span>Surprise Me</span></button>
         </div>}
         <div className="studio-grid">
-          <BouquetStage bouquet={bouquet} tab={tab} selected={selected} wrapped={wrapped} readOnly={giftView} showSelection={!giftView && showSelection && tab === 'flowers'} animation={animation}
+          <BouquetStage bouquet={bouquet} tab={tab} selected={selected} selectedLight={selectedLight} onSelectLight={setSelectedLight} wrapped={wrapped} readOnly={giftView} showSelection={!giftView && showSelection && tab === 'flowers'} animation={animation} layersHost={layersHost}
             onSelect={selectStem} onAdjust={adjustStem} onCommit={commitEdit} onCancel={cancelEdit}
+            onLayerEdit={(next, commit = true) => update(() => next, commit)} onExpandStage={() => setMobilePanelOpen(false)}
             onAddStem={() => { if (bouquet.slots.filter((stem) => stem.flowerId).length >= 10) setShowStemUpgrade(true); else { setTab('flowers'); setStemPickerRequest((value) => value + 1) } }}
             onNoteMove={(x, y, scale = bouquet.note.scale) => update((value) => ({ ...value, note: { ...value.note, x, y, scale } }), false)}
             onWrapperMove={(x, y) => update((value) => ({ ...value, wrapperPosition: { x, y } }), false)}
             onGreeneryMove={(x, y) => update((value) => ({ ...value, greeneryPosition: { x, y } }), false)}
+            onPhotoPickMove={(x, y) => update((value) => ({ ...value, photoPick: { ...value.photoPick, x, y } }), false)}
+            onLightMove={(index, x, y) => update((value) => ({ ...value, lightStrands: value.lightStrands.map((strand, at) => at === index ? { ...strand, x, y } : strand) }), false)}
+            onLetterMove={(x, y) => update((value) => ({ ...value, letter: { ...value.letter, x, y } }), false)}
             onDropFlower={(index, flowerId) => { patchStem(index, { flowerId, rotation: 0, scale: 1, x: 0, y: 0 }); setSelected(index); setShowSelection(true); setTab('flowers') }}
             onUnwrap={() => { setAnimation((value) => value + 1); setWrapped(false) }} />
-          {!giftView && <CustomizerPanel panelOpen={mobilePanelOpen} onTogglePanel={() => setMobilePanelOpen((open) => !open)} bouquet={bouquet} tab={tab} selected={selected} downloading={downloading}
+          {!giftView && <CustomizerPanel panelOpen={mobilePanelOpen} onTogglePanel={() => setMobilePanelOpen((open) => !open)} bouquet={bouquet} tab={tab} selected={selected} selectedLight={selectedLight} onSelectLight={setSelectedLight} downloading={downloading}
             onTab={(nextTab) => { setTab(nextTab); setMobilePanelOpen(true) }}
             stemPickerRequest={stemPickerRequest}
             onSelectStem={selectStem}
@@ -157,6 +176,13 @@ export default function App() {
             }), false)}
             onWrapperDimensions={(axis, value) => update((current) => ({ ...current, [axis === 'width' ? 'wrapperWidth' : 'wrapperHeight']: value }), false)}
             onGreenery={(id) => update((value) => ({ ...value, greeneryIds: value.greeneryIds.includes(id) ? value.greeneryIds.filter((item) => item !== id) : [...value.greeneryIds, id] }))}
+            onPhotoPick={(patch, commit = true) => update((value) => ({ ...value, photoPick: { ...value.photoPick, ...patch } }), commit)}
+            onLights={(patch, commit = true) => update((value) => ({ ...value, lights: { ...value.lights, ...patch } }), commit)}
+            onAddLight={(asset) => update((value) => value.lightStrands.length >= 5 ? value : ({ ...value, lightStrands: [...value.lightStrands, { ...value.lights, enabled: true, asset, on: asset === 'on', x: value.lightStrands.length * 3, y: -8 + value.lightStrands.length * 6 }] }))}
+            onLightChange={(index, patch, commit = true) => update((value) => ({ ...value, lightStrands: value.lightStrands.map((strand, at) => at === index ? { ...strand, ...patch } : strand) }), commit)}
+            onRemoveLight={(index) => update((value) => ({ ...value, lightStrands: value.lightStrands.filter((_, at) => at !== index) }))}
+            onToggleAllLights={(on) => update((value) => ({ ...value, lightStrands: value.lightStrands.map((strand) => ({ ...strand, on })) }))}
+            onLetter={(patch, commit = true) => update((value) => ({ ...value, letter: { ...value.letter, ...patch } }), commit)}
             onGreeneryDimensions={(axis, value) => update((current) => ({ ...current, [axis === 'width' ? 'greeneryWidth' : 'greeneryHeight']: value }), false)}
             onFlower={(flowerId) => {
               patchStem(selected, flowerId ? { flowerId } : { flowerId, rotation: 0, scale: 1, x: 0, y: 0 })
@@ -176,6 +202,7 @@ export default function App() {
             onLayer={(direction) => update((value) => ({ ...value, slots: value.slots.map((stem, index) => index === selected ? { ...stem, layer: Math.max(-10, Math.min(10, stem.layer + (direction === 'front' ? 1 : -1))) } : stem) }))}
             onNote={(patch, commit = false) => update((value) => ({ ...value, note: { ...value.note, ...patch } }), commit)}
             onCommit={commitEdit} onExport={download} onShare={copyShareLink} />}
+          {!giftView && <aside className="desktop-layers-rail" ref={setLayersHost} aria-label="Bouquet layers" />}
         </div>
         {giftView && !wrapped && <button type="button" className="secondary-button gift-edit-button" onClick={() => { window.history.pushState(null, '', window.location.pathname); setHistory({ past: [], current: initialBouquet, future: [] }); setGiftView(false) }}>Create your own bouquet</button>}
       </main>

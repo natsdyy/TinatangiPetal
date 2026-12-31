@@ -23,6 +23,7 @@ export function getWrapperRect(size: number, position: WrapperPosition, widthSca
   }
 }
 export const NOTE_RECT = { left: 68, top: 58, width: 29, height: 23, rotation: 9 }
+export const PHOTO_PICK_RECT = { left: 36, top: 19, width: 28, height: 57 }
 
 export const slotLayout = [
   { id: 'back-left', name: 'Back left', left: 32, top: 16, rotation: -24, scale: .91, zIndex: 1 },

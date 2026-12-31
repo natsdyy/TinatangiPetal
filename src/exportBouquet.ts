@@ -1,6 +1,6 @@
 import { flowers, greenery, wrappers } from './data/bouquetAssets'
 import type { Bouquet, Note } from './data/bouquet'
-import { ART_HEIGHT, ART_WIDTH, FLOWER_HEIGHT, FLOWER_WIDTH, NOTE_RECT, getWrapperRect, slotLayout } from './data/slotLayout'
+import { ART_HEIGHT, ART_WIDTH, FLOWER_HEIGHT, FLOWER_WIDTH, NOTE_RECT, PHOTO_PICK_RECT, getWrapperRect, slotLayout } from './data/slotLayout'
 
 function loadImage(path: string) {
   return new Promise<HTMLImageElement>((resolve, reject) => {
@@ -91,10 +91,12 @@ export async function exportBouquet(bouquet: Bouquet) {
     const flower = flowers.find(({ id }) => id === stem.flowerId)
     return flower ? [{ slot, stem, flower }] : []
   }).sort((a, b) => a.slot.zIndex - b.slot.zIndex)
-  const [back, front, fillerImages, stemImages] = await Promise.all([
+  const [back, front, fillerImages, stemImages, photoFrame, photo] = await Promise.all([
     loadImage(wrapper.back), loadImage(wrapper.front),
     Promise.all(fillers.map(({ path }) => loadImage(path))),
     Promise.all(stems.map(({ flower }) => loadImage(flower.path))),
+    bouquet.photoPick.enabled && bouquet.photoPick.image ? loadImage('/assets/Decoration/image.png') : Promise.resolve(null),
+    bouquet.photoPick.enabled && bouquet.photoPick.image ? loadImage(bouquet.photoPick.image) : Promise.resolve(null),
   ])
   const canvas = document.createElement('canvas')
   const size = 520
@@ -130,6 +132,18 @@ export async function exportBouquet(bouquet: Bouquet) {
     ctx.drawImage(stemImages[index], -width / 2, -height * .88, width, height)
     ctx.restore()
   })
+  if (photoFrame && photo) {
+    const width = ART_WIDTH * PHOTO_PICK_RECT.width / 100 * bouquet.photoPick.width / 100
+    const height = ART_HEIGHT * PHOTO_PICK_RECT.height / 100 * bouquet.photoPick.height / 100
+    ctx.save()
+    ctx.translate(ART_WIDTH * (PHOTO_PICK_RECT.left + bouquet.photoPick.x) / 100 + width / 2, ART_HEIGHT * (PHOTO_PICK_RECT.top + bouquet.photoPick.y) / 100 + height * .75)
+    ctx.scale(bouquet.photoPick.scale, bouquet.photoPick.scale)
+    ctx.translate(-width / 2, -height * .75)
+    const photoX = width * .173, photoY = height * .125, photoW = width * .652, photoH = height * .322
+    ctx.drawImage(photo, photoX, photoY, photoW, photoH)
+    ctx.drawImage(photoFrame, 0, 0, width, height)
+    ctx.restore()
+  }
   ctx.drawImage(front, ...wrapperRect)
   if (bouquet.note.enabled) drawNote(ctx, bouquet.note)
   const blob = await new Promise<Blob>((resolve, reject) =>
