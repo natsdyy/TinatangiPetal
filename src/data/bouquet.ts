@@ -57,7 +57,9 @@ export function readShare(search: string): Bouquet | null {
   if (compact) {
     if (compact.length > 4000) return null
     try {
-      const bytes = Uint8Array.from(atob(compact.replace(/-/g, '+').replace(/_/g, '/')), (character) => character.charCodeAt(0))
+      const base64 = compact.replace(/-/g, '+').replace(/_/g, '/')
+      const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=')
+      const bytes = Uint8Array.from(atob(padded), (character) => character.charCodeAt(0))
       const payload = params.has('z') ? inflateSync(bytes) : bytes
       const [version, wrapperIndex, wrapperSize, wrapperWidth, wrapperHeight, wrapperX, wrapperY, greeneryWidth, greeneryHeight, greeneryX, greeneryY, greeneryMask, compactSlots, compactNote] = JSON.parse(new TextDecoder().decode(payload))
       if (version !== 1 || !Number.isInteger(wrapperIndex) || !wrappers[wrapperIndex] || !Array.isArray(compactSlots) || compactSlots.length !== slotLayout.length) return null
