@@ -155,6 +155,13 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
 .gift-edit-button { display: flex; margin: 18px auto 0; }
 .gift-view-stage .wrapper-art, .gift-view-stage .layer-greenery, .gift-view-stage .gift-note { pointer-events: none; cursor: default; }
 .gift-wrapped .art-frame { visibility: hidden; }
+.reveal-sequence .layer-back { animation: paper-arrive .5s .55s both; }
+.reveal-sequence .layer-greenery { animation: greenery-arrive .5s .82s both; }
+.reveal-sequence .layer-front { animation: paper-arrive .55s 2.3s both; }
+.reveal-sequence .gift-note { animation: note-arrive .45s 2.8s both; }
+@keyframes paper-arrive { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes greenery-arrive { from { opacity: 0; } to { opacity: 1; } }
+@keyframes note-arrive { from { opacity: 0; } to { opacity: 1; } }
 .is-wrapped .stage-card { aspect-ratio: 1; min-height: 0; }
 
 .customizer-card { background: #fffdfb; overflow: hidden; }
@@ -348,5 +355,5 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
   .flower-option { font-size: 10px; overflow-wrap: anywhere; }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; transition-delay: 0ms !important; }
 }

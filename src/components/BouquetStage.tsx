@@ -112,7 +112,7 @@ export function BouquetStage({ bouquet, tab, selected, showSelection, wrapped, r
   function endNoteResize(event: PointerEvent<HTMLElement>) { if (noteResize.current?.id === event.pointerId) { noteResize.current = null; onCommit() } }
 
   return (
-    <section className={`stage-card ${readOnly ? 'gift-view-stage' : ''} ${wrapped ? 'gift-wrapped' : ''}`} aria-label={readOnly ? 'Gift bouquet' : 'Bouquet preview'}>
+    <section className={`stage-card ${readOnly ? 'gift-view-stage' : ''} ${wrapped ? 'gift-wrapped' : ''} ${readOnly && !wrapped && animation > 0 ? 'reveal-sequence' : ''}`} aria-label={readOnly ? 'Gift bouquet' : 'Bouquet preview'}>
 
       <div className="art-frame" style={{ aspectRatio: `${ART_WIDTH} / ${ART_HEIGHT}` }}>
         <AnimatePresence initial={false}>
@@ -140,7 +140,7 @@ export function BouquetStage({ bouquet, tab, selected, showSelection, wrapped, r
                             key={`${flower.id}-${animation}`}
                             initial={reduceMotion || animation === 0 ? false : { opacity: 0, scale: .65, y: 12 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
-                            transition={{ type: 'spring', duration: .45, delay: animation ? index * .045 : 0 }}
+                            transition={{ type: 'spring', duration: .5, delay: reduceMotion ? 0 : readOnly ? .95 + index * .1 : animation ? index * .045 : 0 }}
                           />
                         )}
                         {!readOnly && <button type="button" className={`stem-target ${active ? 'is-selected' : ''} ${flower ? '' : 'is-empty'}`}
