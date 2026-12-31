@@ -112,7 +112,7 @@ export function BouquetStage({ bouquet, tab, selected, showSelection, wrapped, r
   function endNoteResize(event: PointerEvent<HTMLElement>) { if (noteResize.current?.id === event.pointerId) { noteResize.current = null; onCommit() } }
 
   return (
-    <section className={`stage-card ${readOnly ? 'gift-view-stage' : ''}`} aria-label={readOnly ? 'Gift bouquet' : 'Bouquet preview'}>
+    <section className={`stage-card ${readOnly ? 'gift-view-stage' : ''} ${wrapped ? 'gift-wrapped' : ''}`} aria-label={readOnly ? 'Gift bouquet' : 'Bouquet preview'}>
 
       <div className="art-frame" style={{ aspectRatio: `${ART_WIDTH} / ${ART_HEIGHT}` }}>
         <AnimatePresence initial={false}>

@@ -151,6 +151,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
 .unwrap-button { position: relative; z-index: 3; }
 .gift-edit-button { display: flex; margin: 18px auto 0; }
 .gift-view-stage .wrapper-art, .gift-view-stage .layer-greenery, .gift-view-stage .gift-note { pointer-events: none; cursor: default; }
+.gift-wrapped .art-frame { visibility: hidden; }
 .is-wrapped .stage-card { aspect-ratio: 1; min-height: 0; }
 
 .customizer-card { background: #fffdfb; overflow: hidden; }
