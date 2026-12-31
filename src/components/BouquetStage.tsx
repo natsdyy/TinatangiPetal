@@ -10,6 +10,7 @@ import { GiftNoteCard } from './GiftNoteCard'
 import { StageLayers } from './StageLayers'
 
 type Props = {
+  onSurprise?: () => void
   layersHost: HTMLElement | null
   onLayerEdit: (bouquet: Bouquet, commit?: boolean) => void
   onExpandStage: () => void
@@ -47,6 +48,8 @@ export function BouquetStage({ bouquet, tab, selected, selectedLight, onSelectLi
   const letterTimers = useRef<number[]>([])
   const pinch = useRef<{ points: Map<number, { x: number; y: number }>; distance: number; zoom: number } | null>(null)
   const [stageZoom, setStageZoom] = useState(1)
+  const [stagePan, setStagePan] = useState({ x: 0, y: 0 })
+  const pinchOrigin = useRef({ x: 0, y: 0, panX: 0, panY: 0 })
   function beginPinch(event: PointerEvent<HTMLElement>) {
     const current = pinch.current ?? { points: new Map(), distance: 0, zoom: stageZoom }
     current.points.set(event.pointerId, { x: event.clientX, y: event.clientY })
@@ -54,6 +57,12 @@ export function BouquetStage({ bouquet, tab, selected, selectedLight, onSelectLi
       const [a, b] = [...current.points.values()]
       current.distance = Math.hypot(a.x - b.x, a.y - b.y)
       current.zoom = stageZoom
+      pinchOrigin.current = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, panX: stagePan.x, panY: stagePan.y }
+      drag.current = null
+      lightDrag.current = null
+      letterDrag.current = null
+      layerDrag.current = null
+      noteDrag.current = null
     }
     pinch.current = current
   }
@@ -63,6 +72,8 @@ export function BouquetStage({ bouquet, tab, selected, selectedLight, onSelectLi
     current.points.set(event.pointerId, { x: event.clientX, y: event.clientY })
     if (current.points.size < 2 || !current.distance) return
     const [a, b] = [...current.points.values()]
+    const origin = pinchOrigin.current
+    setStagePan({ x: clamp(origin.panX + (a.x + b.x) / 2 - origin.x, -180, 180), y: clamp(origin.panY + (a.y + b.y) / 2 - origin.y, -220, 220) })
     setStageZoom(Math.max(1, Math.min(1.8, current.zoom * (Math.hypot(a.x - b.x, a.y - b.y) / current.distance))))
     event.preventDefault()
   }
@@ -175,7 +186,8 @@ export function BouquetStage({ bouquet, tab, selected, selectedLight, onSelectLi
   return (
     <section className={`stage-card ${readOnly ? 'gift-view-stage' : ''} ${wrapped ? 'gift-wrapped' : ''} ${readOnly && !wrapped && animation > 0 ? 'reveal-sequence' : ''}`} aria-label={readOnly ? 'Gift bouquet' : 'Bouquet preview'} onPointerDown={beginPinch} onPointerMove={movePinch} onPointerUp={endPinch} onPointerCancel={endPinch}>
 
-      <div className="art-frame" style={{ aspectRatio: `${ART_WIDTH} / ${ART_HEIGHT}`, transform: `translate(-50%, -50%) scale(${stageZoom})` }}>
+      {!readOnly && <button type="button" className="stage-reset-view" onClick={() => { setStageZoom(1); setStagePan({ x: 0, y: 0 }) }}>Reset view</button>}
+      <div className="art-frame" style={{ aspectRatio: `${ART_WIDTH} / ${ART_HEIGHT}`, transform: `translate(calc(-50% + ${stagePan.x}px), calc(-50% + ${stagePan.y}px)) scale(${stageZoom})` }}>
         <AnimatePresence initial={false}>
           <motion.div className="art-reveal" initial={false} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ duration: .55, ease: 'easeOut' }}>
               <div className="bouquet-art">

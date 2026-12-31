@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
-import { Check, Sparkles, X } from 'lucide-react'
+import { CakeSlice, Camera, Check, Flower2, Sparkles, X } from 'lucide-react'
 import { BouquetStage } from './components/BouquetStage'
 import { BouquetPreview } from './components/BouquetPreview'
 import { CustomizerPanel } from './components/CustomizerPanel'
@@ -44,6 +44,7 @@ export default function App() {
   const [showStemUpgrade, setShowStemUpgrade] = useState(false)
   const [stemPickerRequest, setStemPickerRequest] = useState(0)
   const [showHome, setShowHome] = useState(() => !Boolean(readShare(window.location.search)))
+  const [creationPickerOpen, setCreationPickerOpen] = useState(false)
   const [layersHost, setLayersHost] = useState<HTMLElement | null>(null)
   const { current: bouquet } = history
 
@@ -141,12 +142,13 @@ export default function App() {
   if (showHome) return <div className="home-page">
     <header className="site-header"><div className="header-inner home-header"><div className="brand flex items-center"><img src={`${import.meta.env.BASE_URL}petal.svg`} alt="" /><span>Tinatangi <i>Blooms</i></span></div><button type="button" className="secondary-button home-header-link" onClick={() => setShowHome(false)}>Build a bouquet</button></div></header>
     <main className="home-main">
-      <section className="home-copy"><p className="home-eyebrow">A little joy, made by you</p><h1>Send flowers<br /><i>with feeling.</i></h1><p className="home-description">Create a bouquet that feels personal, add a note, and share a tiny moment of joy with someone special.</p><button type="button" className="primary-button home-cta" onClick={() => setShowHome(false)}><Sparkles size={17} /> Create your bouquet</button><p className="home-caption">No account needed · Save and share in seconds</p></section>
+      <section className="home-copy"><p className="home-eyebrow">A little joy, made by you</p><h1>Send flowers<br /><i>with feeling.</i></h1><p className="home-description">Create a bouquet that feels personal, add a note, and share a tiny moment of joy with someone special.</p><button type="button" className="primary-button home-cta" onClick={() => setCreationPickerOpen(true)}><Sparkles size={17} /> Create something special</button><p className="home-caption">No account needed · Save and share in seconds</p></section>
       <section className="home-preview" aria-label="Bouquet preview"><div className="home-glow" /><BouquetPreview /><span className="home-note">made with love</span></section>
     </main>
     <section className="home-explainer"><p className="home-eyebrow">More ways to make a moment</p><h2>One little place for thoughtful surprises.</h2><p>Start with a bouquet, choose the details, write your message, and send a link that opens like a gift.</p><div className="home-services"><article className="home-service active"><span>01</span><h3>Building Bouquet</h3><p>Arrange flowers, greenery, lights, photos, and notes.</p><button type="button" onClick={() => setShowHome(false)}>Start building</button></article><article className="home-service"><span>02</span><h3>Cake Decoration</h3><em>Coming soon</em><p>Design a sweet celebration with your own colors and message.</p></article><article className="home-service"><span>03</span><h3>LDR Photobooth</h3><em>Coming soon</em><p>Make a playful photo moment for people near or far.</p></article><article className="home-service"><span>04</span><h3>More little things</h3><em>Coming soon</em><p>More creative gifts and shared moments are on the way.</p></article></div></section>
     <section className="home-samples"><p className="home-eyebrow">A little inspiration</p><h2>Start with a feeling.</h2><div className="sample-grid">{['Romantic', 'Soft & sweet', 'Sunny days'].map((name, index) => <button type="button" key={name} onClick={() => setShowHome(false)}><BouquetPreview variant={index + 1} /><span>{name}</span></button>)}</div></section>
     <section className="home-faq"><p className="home-eyebrow">Questions, answered</p><h2>FAQ</h2><details><summary>Do I need an account?</summary><p>No. You can build, save locally, and share a bouquet without signing in.</p></details><details><summary>Can I edit my bouquet after refreshing?</summary><p>Yes. Your latest editor draft is saved in this browser automatically.</p></details><details><summary>What does the recipient see?</summary><p>They see a read-only bouquet with the reveal animation, note, lights, and letter.</p></details></section>
+    {creationPickerOpen && <div className="creation-picker-backdrop" onClick={() => setCreationPickerOpen(false)} onKeyDown={(event) => { if (event.key === 'Escape') setCreationPickerOpen(false) }}><section className="creation-picker" role="dialog" aria-modal="true" aria-labelledby="creation-picker-title" onClick={(event) => event.stopPropagation()}><button autoFocus type="button" className="icon-button creation-picker-close" aria-label="Close options" onClick={() => setCreationPickerOpen(false)}><X size={20} /></button><h2 id="creation-picker-title">What would you like to create?</h2><p>A little something for someone special.</p><button type="button" className="creation-option" onClick={() => { setCreationPickerOpen(false); setShowHome(false) }}><Flower2 className="creation-option-icon" size={24} aria-hidden="true" /><span className="creation-option-copy">Build a Bouquet<small>Arrange blooms and add your personal touches.</small></span><span aria-hidden="true">→</span></button><button type="button" className="creation-option" disabled><CakeSlice className="creation-option-icon" size={24} aria-hidden="true" /><span className="creation-option-copy">Cake Decoration<small>Decorate a sweet celebration.</small></span><em>Coming soon</em></button><button type="button" className="creation-option" disabled><Camera className="creation-option-icon" size={24} aria-hidden="true" /><span className="creation-option-copy">LDR Photobooth / Photobooth<small>Make memories, wherever you are.</small></span><em>Coming soon</em></button></section></div>}
   </div>
 
   return (
