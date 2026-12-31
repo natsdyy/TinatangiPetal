@@ -116,8 +116,7 @@ export function BouquetStage({ bouquet, tab, selected, showSelection, wrapped, r
 
       <div className="art-frame" style={{ aspectRatio: `${ART_WIDTH} / ${ART_HEIGHT}` }}>
         <AnimatePresence initial={false}>
-          {!wrapped && (
-            <motion.div className="art-reveal" initial={reduceMotion ? false : { opacity: 0, scale: .78, y: 22 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ duration: .55, ease: 'easeOut' }}>
+          <motion.div className="art-reveal" initial={false} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ duration: .55, ease: 'easeOut' }}>
               <div className="bouquet-art">
                 <div className="bouquet-shadow" aria-hidden="true" />
                 <img className="wrapper-art layer-back" style={wrapperStyle} src={wrapper.back} alt="" draggable={false} onPointerDown={(event) => startLayerDrag(event, 'wrapper')} onPointerMove={moveLayerDrag} onPointerUp={endLayerDrag} onPointerCancel={endLayerDrag} />
@@ -162,7 +161,6 @@ export function BouquetStage({ bouquet, tab, selected, showSelection, wrapped, r
                 <AnimatePresence>{bouquet.note.enabled && <GiftNoteCard note={bouquet.note} onPointerDown={readOnly ? undefined : startNoteDrag} onPointerMove={readOnly ? undefined : moveNoteDrag} onPointerUp={readOnly ? undefined : endNoteDrag} onResizeStart={readOnly ? undefined : startNoteResize} onResizeMove={readOnly ? undefined : moveNoteResize} onResizeUp={readOnly ? undefined : endNoteResize} />}</AnimatePresence>
               </div>
             </motion.div>
-          )}
         </AnimatePresence>
       </div>
       <AnimatePresence>
