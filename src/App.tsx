@@ -46,6 +46,7 @@ export default function App() {
   const [showClearConfirm, setShowClearConfirm] = useState(false)
   const [stemPickerRequest, setStemPickerRequest] = useState(0)
   const [showHome, setShowHome] = useState(() => !Boolean(readShare(window.location.search)))
+  const [showRecipientCta, setShowRecipientCta] = useState(false)
   const [creationPickerOpen, setCreationPickerOpen] = useState(false)
   const [stageBackground, setStageBackground] = useState<'blush' | 'lavender' | 'sage'>('blush')
   const [giftWrapAsset, setGiftWrapAsset] = useState('/assets/GiftWrap/image.png')
@@ -66,6 +67,13 @@ export default function App() {
     const timer = window.setTimeout(() => setGiftMusicCompact(true), 5000)
     return () => window.clearTimeout(timer)
   }, [giftView])
+
+  useEffect(() => {
+    setShowRecipientCta(false)
+    if (!giftView || wrapped) return
+    const timer = window.setTimeout(() => setShowRecipientCta(true), 15000)
+    return () => window.clearTimeout(timer)
+  }, [giftView, wrapped, animation])
 
   useEffect(() => {
     const match = new URLSearchParams(window.location.search).get('music')?.match(/^(\d+)-(5|10|30|60)$/)
@@ -222,7 +230,7 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <header className="site-header">
+      <header className={`site-header ${giftView && shared ? 'recipient-header' : ''}`}>
         <div className="header-inner flex items-center justify-between">
           <div className="brand flex items-center"><img src={`${import.meta.env.BASE_URL}petal.svg`} alt="" /><span>Tinatangi <i>Blooms</i></span></div>
           {!giftView && <HeaderActions canUndo={history.past.length > 0 || Boolean(history.beforeEdit)} canRedo={history.future.length > 0}
@@ -293,6 +301,8 @@ export default function App() {
           {!giftView && <aside className="desktop-layers-rail" ref={setLayersHost} aria-label="Bouquet layers" />}
         </div>
         {giftView && !wrapped && bouquet.note.enabled && <TypedGiftMessage key={animation} note={bouquet.note} delay={0} />}
+        {giftView && !wrapped && showRecipientCta && <button type="button" className="recipient-cta" onClick={() => setShowHome(true)}>Make your own bouquet</button>}
+        {giftView && shared && <div className="recipient-watermark">Made with Tinatangi Blooms</div>}
       </main>
       {showStemUpgrade && <div className="add-flower-modal" role="dialog" aria-modal="true" aria-label="Unlock more stems"><div className="add-flower-dialog upgrade-dialog"><h3>Unlock more stems</h3><p>You’ve reached the 10-stem free limit. Subscribe to add more flowers to your bouquet.</p><button type="button" className="primary-button" onClick={() => setShowStemUpgrade(false)}>View subscription options</button><button type="button" className="secondary-button modal-close" onClick={() => setShowStemUpgrade(false)}>Maybe later</button></div></div>}
       {showClearConfirm && <div className="add-flower-modal" role="dialog" aria-modal="true" aria-labelledby="clear-confirm-title" onClick={() => setShowClearConfirm(false)}><div className="add-flower-dialog upgrade-dialog" onClick={(event) => event.stopPropagation()}><h3 id="clear-confirm-title">Clear this bouquet?</h3><p>This will remove all flowers, greenery, decorations, and note details.</p><button type="button" className="primary-button danger-button" onClick={() => { update(() => emptyBouquet); setSelected(FOCAL_SLOT); setShowSelection(false); setShowClearConfirm(false) }}>Clear bouquet</button><button type="button" className="secondary-button modal-close" onClick={() => setShowClearConfirm(false)}>Cancel</button></div></div>}

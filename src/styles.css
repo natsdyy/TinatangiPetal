@@ -359,6 +359,10 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
   .is-wrapped { position: relative; }
   .is-wrapped .typed-gift-message { position: absolute; left: 0; top: 50%; width: min(330px, 25vw); min-height: 120px; margin: 0; padding: 24px; transform: translateY(-50%); }
 }
+.recipient-header { display: none; }
+.recipient-watermark { position: fixed; z-index: 20; right: 18px; bottom: 14px; color: #8d7180; font-size: 11px; letter-spacing: .02em; opacity: .72; }
+.recipient-cta { display: block; margin: 26px auto 0; min-height: 44px; padding: 0 18px; border: 1px solid #ead6e0; border-radius: 12px; background: #fffafc; color: var(--plum-dark); font-size: 13px; font-weight: 750; box-shadow: 0 5px 16px #57314114; }
+.recipient-cta:hover { background: #f8eaf1; }
 @keyframes typing-caret { 50% { opacity: 0; } }
 .gift-view-stage .wrapper-art, .gift-view-stage .layer-greenery, .gift-view-stage .gift-note, .gift-view-stage .photo-pick { pointer-events: none; cursor: default; }
 .gift-wrapped .art-frame { visibility: hidden; }
