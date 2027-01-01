@@ -352,6 +352,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
 .gift-edit-button { display: flex; margin: 18px auto 0; }
 .typed-gift-message { width: min(100%, 620px); min-height: 100px; margin: 22px auto 0; padding: 24px 28px; border: 1px solid #ead8cd; border-radius: 16px; background: #fffaf1; color: #654d57; box-shadow: 0 10px 28px #57314112; white-space: pre-wrap; font: 22px/1.35 var(--serif); }
 .typed-gift-message.note-theme-sage { background: #f1f5e9; color: #587052; }.typed-gift-message.note-theme-sunshine { background: #fff8d9; color: #80652c; }.typed-gift-message.note-theme-lavender { background: #f5effa; color: #725682; }
+.typed-gift-message { min-width: 0; box-sizing: border-box; overflow-wrap: anywhere; word-break: normal; }
+.typed-gift-message span { max-width: 100%; overflow-wrap: anywhere; }
 .typed-gift-message i { display: inline-block; width: 1px; height: 1em; margin-left: 2px; background: currentColor; vertical-align: -.15em; animation: typing-caret .8s step-end infinite; }
 @media (min-width: 769px) {
   .is-wrapped { position: relative; }
