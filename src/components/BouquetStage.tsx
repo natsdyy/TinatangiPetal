@@ -10,12 +10,13 @@ import { GiftNoteCard } from './GiftNoteCard'
 import { StageLayers } from './StageLayers'
 
 type Props = {
+  giftWrapAsset: string
   onSurprise?: () => void
   layersHost: HTMLElement | null
   onLayerEdit: (bouquet: Bouquet, commit?: boolean) => void
   onExpandStage: () => void
   bouquet: Bouquet
-  tab: 'wrapper' | 'greenery' | 'flowers' | 'decorations' | 'note' | 'share'
+  tab: 'wrapper' | 'greenery' | 'flowers' | 'decorations' | 'note' | 'background' | 'giftwrap' | 'share'
   selected: number
   selectedLight: number
   onSelectLight: (index: number) => void
@@ -41,10 +42,15 @@ type Props = {
 
 type Drag = { index: number; id: number; x: number; y: number; width: number; height: number; adjustment: Pick<Stem, 'rotation' | 'scale' | 'x' | 'y'>; moved: boolean }
 
-export function BouquetStage({ bouquet, tab, selected, selectedLight, onSelectLight, showSelection, wrapped, readOnly, animation, layersHost, onSelect, onAdjust, onCommit, onCancel, onUnwrap, onDropFlower, onAddStem, onNoteMove, onWrapperMove, onGreeneryMove, onPhotoPickMove, onLightMove, onLetterMove, onLayerEdit, onExpandStage }: Props) {
+export function BouquetStage({ bouquet, giftWrapAsset, tab, selected, selectedLight, onSelectLight, showSelection, wrapped, readOnly, animation, layersHost, onSelect, onAdjust, onCommit, onCancel, onUnwrap, onDropFlower, onAddStem, onNoteMove, onWrapperMove, onGreeneryMove, onPhotoPickMove, onLightMove, onLetterMove, onLayerEdit, onExpandStage }: Props) {
   const [letterOpen, setLetterOpen] = useState(false)
   const [viewerLightsOn, setViewerLightsOn] = useState(() => bouquet.lightStrands.some((strand) => strand.on))
   const [letterFrame, setLetterFrame] = useState(0)
+  const reduceMotion = useReducedMotion()
+  const [arranging, setArranging] = useState(false)
+  const [revealedFlowers, setRevealedFlowers] = useState<number | null>(null)
+  const flowerCount = bouquet.slots.filter((stem) => stem.flowerId).length
+  const revealDuration = flowerCount ? .4 + (flowerCount - 1) * 1.5 + 1.1 : 0
   const letterTimers = useRef<number[]>([])
   const pinch = useRef<{ points: Map<number, { x: number; y: number }>; distance: number; zoom: number } | null>(null)
   const [stageZoom, setStageZoom] = useState(1)
@@ -89,6 +95,15 @@ export function BouquetStage({ bouquet, tab, selected, selectedLight, onSelectLi
       image.src = path
     }
   }, [bouquet.slots])
+  useEffect(() => {
+    if (!readOnly || wrapped || animation === 0 || reduceMotion) { setArranging(false); setRevealedFlowers(null); return }
+    setArranging(true)
+    setRevealedFlowers(0)
+    let flowerIndex = 0
+    const timers = bouquet.slots.flatMap((stem) => stem.flowerId ? [window.setTimeout(() => setRevealedFlowers((count) => (count ?? 0) + 1), (.4 + flowerIndex++ * 1.5) * 1000)] : [])
+    timers.push(window.setTimeout(() => setArranging(false), (revealDuration + .4) * 1000))
+    return () => timers.forEach(window.clearTimeout)
+  }, [readOnly, wrapped, animation, reduceMotion, revealDuration])
   function openLetter() {
     if (!readOnly || letterOpen || letterFrame > 0) return
     setLetterFrame(1)
@@ -104,7 +119,6 @@ export function BouquetStage({ bouquet, tab, selected, selectedLight, onSelectLi
   function beginLightDrag(event: PointerEvent<HTMLImageElement>, index: number) { if (readOnly || tab !== 'decorations') return; onSelectLight(index); const frame = event.currentTarget.closest('.art-frame')?.getBoundingClientRect(); const strand = bouquet.lightStrands[index]; lightDrag.current = { index, id: event.pointerId, startX: event.clientX, startY: event.clientY, x: strand.x, y: strand.y, width: frame?.width ?? 440, height: frame?.height ?? 440 }; event.currentTarget.setPointerCapture(event.pointerId) }
   function moveLightDrag(event: PointerEvent<HTMLImageElement>) { const state = lightDrag.current; if (!state || state.id !== event.pointerId) return; onLightMove(state.index, clamp(state.x + (event.clientX - state.startX) / state.width * 100, -65, 65), clamp(state.y + (event.clientY - state.startY) / state.height * 100, -55, 55)) }
   function endLightDrag(event: PointerEvent<HTMLImageElement>) { if (lightDrag.current?.id !== event.pointerId) return; lightDrag.current = null; onCommit() }
-  const reduceMotion = useReducedMotion()
   const noteDrag = useRef<{ id: number; x: number; y: number; startX: number; startY: number; width: number; height: number } | null>(null)
   const noteResize = useRef<{ id: number; scale: number; startX: number; width: number } | null>(null)
   const wrapper = wrappers.find(({ id }) => id === bouquet.wrapperId) ?? wrappers[0]
@@ -184,7 +198,7 @@ export function BouquetStage({ bouquet, tab, selected, selectedLight, onSelectLi
   function endNoteResize(event: PointerEvent<HTMLElement>) { if (noteResize.current?.id === event.pointerId) { noteResize.current = null; onCommit() } }
 
   return (
-    <section className={`stage-card ${readOnly ? 'gift-view-stage' : ''} ${wrapped ? 'gift-wrapped' : ''} ${readOnly && !wrapped && animation > 0 ? 'reveal-sequence' : ''}`} aria-label={readOnly ? 'Gift bouquet' : 'Bouquet preview'} onPointerDown={beginPinch} onPointerMove={movePinch} onPointerUp={endPinch} onPointerCancel={endPinch}>
+    <section className={`stage-card ${readOnly ? 'gift-view-stage' : ''} ${wrapped ? 'gift-wrapped' : ''} ${readOnly && !wrapped && animation > 0 ? 'reveal-sequence' : ''}`} style={{ '--front-wrap-delay': `${revealDuration}s` } as CSSProperties} aria-label={readOnly ? 'Gift bouquet' : 'Bouquet preview'} onPointerDown={beginPinch} onPointerMove={movePinch} onPointerUp={endPinch} onPointerCancel={endPinch}>
 
       {!readOnly && <button type="button" className="stage-reset-view" onClick={() => { setStageZoom(1); setStagePan({ x: 0, y: 0 }) }}>Reset view</button>}
       <div className="art-frame" style={{ aspectRatio: `${ART_WIDTH} / ${ART_HEIGHT}`, transform: `translate(calc(-50% + ${stagePan.x}px), calc(-50% + ${stagePan.y}px)) scale(${stageZoom})` }}>
@@ -208,12 +222,12 @@ export function BouquetStage({ bouquet, tab, selected, selectedLight, onSelectLi
                     }
                     return (
                       <div className="stem-anchor" style={style} key={slot.id}>
-                        {flower && (
+                        {flower && (revealedFlowers === null || bouquet.slots.slice(0, index + 1).filter((item) => item.flowerId).length <= revealedFlowers) && (
                           <motion.img className="stem-image" src={flower.path} alt="" draggable={false}
                             key={`${flower.id}-${animation}`}
-                            initial={reduceMotion || animation === 0 ? false : { opacity: 0, scale: .65, y: 12 }}
+                            initial={reduceMotion || !readOnly || animation === 0 ? false : { opacity: 0, scale: .65, y: 12 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
-                            transition={{ type: 'spring', duration: .5, delay: reduceMotion ? 0 : readOnly ? .95 + index * .1 : animation ? index * .045 : 0 }}
+                            transition={{ type: 'spring', duration: readOnly ? 1.1 : .5, delay: reduceMotion ? 0 : animation ? index * .045 : 0 }}
                           />
                         )}
                         {!readOnly && <button type="button" className={`stem-target ${active ? 'is-selected' : ''} ${flower ? '' : 'is-empty'}`}
@@ -247,12 +261,15 @@ export function BouquetStage({ bouquet, tab, selected, selectedLight, onSelectLi
             </motion.div>
         </AnimatePresence>
       </div>
+      {arranging && <div className="flower-arranging-hands" aria-hidden="true"><img src="/assets/hand/Left-Hand.png" alt="" /><img src="/assets/hand/Right-Hand.png" alt="" /></div>}
+      {arranging && <div className="creation-atmosphere" aria-hidden="true"><span /><span /><span /><i /><i /><i /></div>}
       {!wrapped && readOnly && bouquet.lightStrands.length > 0 && <button type="button" className="viewer-lights-toggle" onClick={() => setViewerLightsOn((value) => !value)} aria-pressed={viewerLightsOn}>{viewerLightsOn ? 'Turn lights off' : 'Turn lights on'}</button>}
       <AnimatePresence>{letterFrame > 0 && readOnly && <motion.div className="letter-view-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => { setLetterOpen(false); setLetterFrame(0) }}><motion.div className="letter-view-card" initial={{ opacity: 0, scale: .45, y: 20 }} animate={{ opacity: 1, scale: letterOpen ? 1 : .82, y: 0 }} transition={{ type: 'spring', stiffness: 180, damping: 18 }} onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true" aria-label="Your letter"><button type="button" onClick={() => { setLetterOpen(false); setLetterFrame(0) }} aria-label="Close letter">×</button><img src={letterOpen ? '/assets/Decoration/Mail-Letter/5-Letter.png' : `/assets/Decoration/Mail-Letter/${['1-Front.png', '2-Cracked.png', '3-OpenLetter.png', '4-Open.png'][letterFrame]}`} alt="" /><p className={letterOpen ? 'is-visible' : ''}>{letterOpen ? bouquet.letter.message || 'A little message for you.' : ''}</p></motion.div></motion.div>}</AnimatePresence>
       <AnimatePresence>
         {wrapped && (
           <motion.div className="unwrap-overlay" exit={{ opacity: 0 }} transition={{ duration: reduceMotion ? 0 : .75 }}>
             <motion.div className="kraft-sleeve" exit={{ y: reduceMotion ? 0 : 330, opacity: 0, rotate: reduceMotion ? 0 : -5 }} transition={{ duration: .8, ease: 'easeInOut' }} aria-hidden="true">
+              <img className="gift-wrap-art" src={giftWrapAsset} alt="" />
               <div className="kraft-sleeve-back" />
               <div className="kraft-sleeve-front" />
               <div className="kraft-sleeve-fold" />

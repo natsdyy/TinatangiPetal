@@ -50,6 +50,18 @@ const palettes: { wrapperId: WrapperId; greeneryIds: GreeneryId[]; blooms: Flowe
   { wrapperId: 'sage', greeneryIds: ['olive', 'fern-eucalyptus'], blooms: ['sunflower', 'daisy', 'daffodil', 'lily', 'sunflower', 'aster', 'daisy', 'daffodil'] },
 ]
 
+export type BouquetPreset = 'romantic' | 'soft' | 'sunny'
+
+export function presetBouquet(preset: BouquetPreset): Bouquet {
+  const palette = palettes[preset === 'romantic' ? 1 : preset === 'sunny' ? 2 : 0]
+  return {
+    ...initialBouquet,
+    wrapperId: palette.wrapperId,
+    greeneryIds: palette.greeneryIds,
+    slots: arrangement(palette.blooms),
+  }
+}
+
 export function surpriseBouquet(current: Bouquet): Bouquet {
   const options = palettes.filter((palette) => palette.wrapperId !== current.wrapperId)
   const palette = options[Math.floor(Math.random() * options.length)]
@@ -65,13 +77,13 @@ export function readShare(search: string): Bouquet | null {
   const params = new URLSearchParams(search)
   const compact = params.get('b') ?? params.get('z')
   if (compact) {
-    if (compact.length > 4000) return null
+    if (compact.length > 180000) return null
     try {
       const base64 = compact.replace(/-/g, '+').replace(/_/g, '/')
       const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=')
       const bytes = Uint8Array.from(atob(padded), (character) => character.charCodeAt(0))
       const payload = params.has('z') ? inflateSync(bytes) : bytes
-      const [version, wrapperIndex, wrapperSize, wrapperWidth, wrapperHeight, wrapperX, wrapperY, greeneryWidth, greeneryHeight, greeneryX, greeneryY, greeneryMask, compactSlots, compactNote, compactStrands = [], compactLetter = [0, '']] = JSON.parse(new TextDecoder().decode(payload))
+      const [version, wrapperIndex, wrapperSize, wrapperWidth, wrapperHeight, wrapperX, wrapperY, greeneryWidth, greeneryHeight, greeneryX, greeneryY, greeneryMask, compactSlots, compactNote, compactStrands = [], compactLetter = [0, ''], compactPhotoPick = [0, '']] = JSON.parse(new TextDecoder().decode(payload))
       if (version !== 1 || !Number.isInteger(wrapperIndex) || !wrappers[wrapperIndex] || !Array.isArray(compactSlots) || compactSlots.length !== slotLayout.length) return null
       const letterData = compactLetter as [number, string, number?, number?, number?, number?, number?]
       const data = {
@@ -84,11 +96,12 @@ export function readShare(search: string): Bouquet | null {
         lightStrands: compactStrands.map((strand: any[]) => ({ ...defaultLights, enabled: true, asset: strand[0] ?? 'off', on: strand[1] === 1, x: strand[2], y: strand[3], scale: strand[4] / 100, width: strand[5], layer: strand[6] })),
         letter: { ...defaultLetter, enabled: letterData[0] === 1, message: typeof letterData[1] === 'string' ? letterData[1] : '', x: letterData[2] ?? defaultLetter.x, y: letterData[3] ?? defaultLetter.y, scale: (letterData[4] ?? 100) / 100, rotation: letterData[5] ?? 0, layer: letterData[6] ?? 1 },
       }
-      return readShare(new URLSearchParams({ bouquet: JSON.stringify(data) }).toString())
+      const photo = Array.isArray(compactPhotoPick) && typeof compactPhotoPick[1] === 'string' ? compactPhotoPick : [0, '']
+      return readShare(new URLSearchParams({ bouquet: JSON.stringify({ ...data, photoPick: { ...defaultPhotoPick, enabled: photo[0] === 1, image: photo[1] } }) }).toString())
     } catch { return null }
   }
   const raw = params.get('bouquet')
-  if (!raw || raw.length > 10000) return null
+  if (!raw || raw.length > 300000) return null
   try {
     const data = record(JSON.parse(raw))
     const wrapper = wrappers.find(({ id }) => id === data.wrapperId)
@@ -130,7 +143,7 @@ export function readShare(search: string): Bouquet | null {
         const stem = record(value)
         return {
           flowerId: flowers.find(({ id }) => stem.flowerId === id)?.id ?? null,
-          rotation: typeof stem.rotation === 'number' ? clamp(stem.rotation, -30, 30) : 0,
+          rotation: typeof stem.rotation === 'number' ? clamp(stem.rotation, 0, 360) : 0,
           scale: typeof stem.scale === 'number' ? clamp(stem.scale, .75, 1.25) : 1,
           x: typeof stem.x === 'number' ? clamp(stem.x, -38, 38) : 0,
           y: typeof stem.y === 'number' ? clamp(stem.y, -30, 30) : 0,
@@ -138,7 +151,7 @@ export function readShare(search: string): Bouquet | null {
         }
       }),
       note: { enabled: note.enabled === true, to: readText('to'), from: readText('from'), message: readText('message'), theme: ['blush', 'sage', 'sunshine', 'lavender'].includes(note.theme as string) ? note.theme as NoteTheme : 'blush', x: typeof note.x === 'number' ? clamp(note.x, -42, 42) : 0, y: typeof note.y === 'number' ? clamp(note.y, -42, 42) : 0, scale: typeof note.scale === 'number' ? clamp(note.scale, .65, 1.6) : 1, rotation: typeof note.rotation === 'number' ? clamp(note.rotation, -30, 30) : 9 },
-      photoPick: defaultPhotoPick,
+      photoPick: { ...defaultPhotoPick, enabled: record(data.photoPick).enabled === true, image: typeof record(data.photoPick).image === 'string' ? (record(data.photoPick).image as string).slice(0, 260000) : '' },
       lights: defaultLights,
       lightStrands: sharedStrands.slice(0, 5).map((value: unknown) => {
         const strand = record(value)

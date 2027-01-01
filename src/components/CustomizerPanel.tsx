@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
-import { ArrowDown, ArrowUp, Check, ChevronDown, ChevronUp, Download, Flower2, ImagePlus, Leaf, Link2, Maximize2, Minus, Plus, RotateCw, Share2, StickyNote, Trash2, WrapText } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, ChevronDown, ChevronUp, Download, Flower2, ImagePlus, Leaf, Link2, Maximize2, Menu, Minus, Palette, Plus, RotateCw, Share2, StickyNote, Trash2, WrapText } from 'lucide-react'
 import { flowers, greenery, wrappers } from '../data/bouquetAssets'
 import type { FlowerId, GreeneryId, WrapperId } from '../data/bouquetAssets'
 import { noteLimits } from '../data/bouquet'
@@ -19,11 +19,13 @@ const noteThemes: { id: NoteTheme; name: string }[] = [
 ]
 
 const tabs = [
-  { id: 'wrapper', name: 'Wrapper', icon: WrapText },
+  { id: 'wrapper', name: 'Sleeve', icon: WrapText },
   { id: 'greenery', name: 'Greenery', icon: Leaf },
   { id: 'flowers', name: 'Flowers', icon: Flower2 },
   { id: 'decorations', name: 'Decorations', icon: ImagePlus },
   { id: 'note', name: 'Card & Note', icon: StickyNote },
+  { id: 'background', name: 'Background', icon: Palette },
+  { id: 'giftwrap', name: 'Gift Wrap', icon: WrapText },
   { id: 'share', name: 'Export / Share', icon: Share2 },
 ] as const
 
@@ -61,6 +63,10 @@ type Props = {
   onShare: () => void
   panelOpen: boolean
   onTogglePanel: () => void
+  stageBackground: 'blush' | 'lavender' | 'sage'
+  onStageBackground: (theme: 'blush' | 'lavender' | 'sage') => void
+  giftWrapAsset: string
+  onGiftWrapAsset: (asset: string) => void
 }
 
 function PanelHeading({ title, description }: { title: string; description: string }) {
@@ -68,7 +74,7 @@ function PanelHeading({ title, description }: { title: string; description: stri
 }
 
 export function CustomizerPanel(props: Props) {
-  const { bouquet, tab, selected, downloading, onTab, onWrapper, onWrapperSize, onWrapperPosition, onWrapperDimensions, onGreenery, onGreeneryDimensions, onFlower, onSelectStem, onAddFlower, onAdjust, onLayer, onNote, onPhotoPick, onLights, onAddLight, onLightChange, onRemoveLight, onToggleAllLights, onLetter, selectedLight, onSelectLight, onCommit, onExport, onShare, panelOpen, onTogglePanel } = props
+  const { bouquet, tab, selected, downloading, onTab, onWrapper, onWrapperSize, onWrapperPosition, onWrapperDimensions, onGreenery, onGreeneryDimensions, onFlower, onSelectStem, onAddFlower, onAdjust, onLayer, onNote, onPhotoPick, onLights, onAddLight, onLightChange, onRemoveLight, onToggleAllLights, onLetter, selectedLight, onSelectLight, onCommit, onExport, onShare, panelOpen, onTogglePanel, stageBackground, onStageBackground, giftWrapAsset, onGiftWrapAsset } = props
   const stem = bouquet.slots[selected]
   const flower = flowers.find(({ id }) => id === stem.flowerId)
   const totalStems = bouquet.slots.filter((item) => item.flowerId).length
@@ -81,6 +87,11 @@ export function CustomizerPanel(props: Props) {
   const suppressSheetClick = useRef(false)
   const [sheetOffset, setSheetOffset] = useState(0)
   const [panelCompact, setPanelCompact] = useState(false)
+  const [moreTabsOpen, setMoreTabsOpen] = useState(false)
+  const MIN_DRAG_OFFSET = -180
+  const MAX_DRAG_OFFSET = 220
+  const primaryTabs = tabs.slice(0, 4)
+  const secondaryTabs = tabs.slice(4)
   function startSheetDrag(event: React.PointerEvent<HTMLButtonElement>) {
     if (event.pointerType === 'mouse' && event.button !== 0) return
     sheetDrag.current = { id: event.pointerId, startY: event.clientY, moved: false }
@@ -91,7 +102,7 @@ export function CustomizerPanel(props: Props) {
     if (!drag || drag.id !== event.pointerId) return
     const offset = event.clientY - drag.startY
     if (Math.abs(offset) > 5) drag.moved = true
-    setSheetOffset(Math.max(-180, Math.min(260, offset)))
+    setSheetOffset(Math.max(MIN_DRAG_OFFSET, Math.min(MAX_DRAG_OFFSET, offset)))
     event.preventDefault()
   }
   function endSheetDrag(event: React.PointerEvent<HTMLButtonElement>) {
@@ -146,6 +157,11 @@ export function CustomizerPanel(props: Props) {
     document.getElementById(`tab-${next}`)?.focus()
   }
 
+  function selectTab(next: Tab) {
+    onTab(next)
+    if (secondaryTabs.some(({ id }) => id === next)) setMoreTabsOpen(false)
+  }
+
   return (
     <section className={`customizer-card ${panelOpen ? 'is-open' : 'is-collapsed'} ${panelCompact && panelOpen ? 'is-compact' : ''}`} style={{ '--sheet-drag-offset': `${sheetOffset}px` } as React.CSSProperties} aria-label="Customize your bouquet">
       <button type="button" className="mobile-panel-handle" aria-controls="customizer-content" aria-expanded={panelOpen} onClick={() => { if (!suppressSheetClick.current) onTogglePanel() }} onPointerDown={startSheetDrag} onPointerMove={moveSheetDrag} onPointerUp={endSheetDrag} onPointerCancel={endSheetDrag}>
@@ -155,12 +171,24 @@ export function CustomizerPanel(props: Props) {
       </button>
       {panelOpen && <button type="button" className="mobile-panel-minimize" onClick={() => setPanelCompact((value) => !value)} aria-label={panelCompact ? 'Expand controls' : 'Make controls smaller'}>{panelCompact ? 'Expand' : 'Smaller'}</button>}
       <div className="customizer-tabs" role="tablist" aria-label="Bouquet options">
-        {tabs.map(({ id, name, icon: Icon }, index) => (
+        {primaryTabs.map(({ id, name, icon: Icon }, index) => (
           <button type="button" key={id} id={`tab-${id}`} role="tab" aria-selected={tab === id} tabIndex={tab === id ? 0 : -1}
-            aria-controls="customizer-content" onClick={() => onTab(id)} onKeyDown={(event) => navigateTabs(event, index)}>
+            aria-controls="customizer-content" onClick={() => selectTab(id)} onKeyDown={(event) => navigateTabs(event, index)}>
             <Icon size={17} strokeWidth={1.65} /><span>{name}</span>
           </button>
         ))}
+        {secondaryTabs.map(({ id, name, icon: Icon }, index) => (
+          <button type="button" className={`desktop-secondary-tab ${id === 'share' ? 'desktop-share-tab' : ''} ${id === 'giftwrap' ? 'desktop-giftwrap-tab' : ''}`} key={id} id={`tab-${id}`} role="tab" aria-selected={tab === id} tabIndex={tab === id ? 0 : -1}
+            aria-controls="customizer-content" onClick={() => selectTab(id)} onKeyDown={(event) => navigateTabs(event, index + primaryTabs.length)}>
+            <Icon size={17} strokeWidth={1.65} /><span>{name}</span>
+          </button>
+        ))}
+        <button type="button" className={`more-tabs-button ${moreTabsOpen || secondaryTabs.some(({ id }) => id === tab) ? 'is-active' : ''}`} aria-expanded={moreTabsOpen} aria-haspopup="menu" onClick={() => setMoreTabsOpen((value) => !value)}>
+          <Menu size={17} strokeWidth={1.65} /><span>More</span>
+        </button>
+        {moreTabsOpen && <div className="more-tabs-menu" role="menu" aria-label="More bouquet options">
+          {secondaryTabs.map(({ id, name, icon: Icon }) => <button type="button" key={id} role="menuitem" className={tab === id ? 'is-active' : ''} onClick={() => selectTab(id)}><Icon size={17} strokeWidth={1.65} /><span>{name}</span></button>)}
+        </div>}
       </div>
       <div id="customizer-content" className="customizer-content" role="tabpanel" aria-labelledby={`tab-${tab}`} tabIndex={0}>
         {tab === 'flowers' && <>
@@ -168,6 +196,7 @@ export function CustomizerPanel(props: Props) {
             <PanelHeading title="Pick your flowers" description="Select a stem on the bouquet, then choose a bloom." />
             <div className="flower-total" aria-live="polite"><span>Stems <strong>{totalStems}/{stemLimit}</strong></span></div>
           </div>
+          <p className="flower-move-hint">Drag the selected flower directly on the bouquet to move it freely.</p>
           <div className="flower-grid">
             {flowers.map((asset) => (
               <button type="button" key={asset.id} className={`flower-option ${pendingFlower === asset.id ? 'is-pending' : ''}`} draggable onDragStart={(event) => { event.dataTransfer.setData('application/x-petal-flower', asset.id); event.dataTransfer.effectAllowed = 'copy' }} aria-pressed={stem.flowerId === asset.id || pendingFlower === asset.id} onClick={() => { const index = bouquet.slots.findIndex((item) => item.flowerId === asset.id); if (index < 0) setPendingFlower(asset.id); else if (index === selected) onFlower(null); else onSelectStem(index) }}>
@@ -196,10 +225,10 @@ export function CustomizerPanel(props: Props) {
               <button type="button" className="secondary-button layer-button" disabled={!flower} onClick={() => onLayer('back')}><ArrowDown size={14} /> Send back</button>
               <button type="button" className="secondary-button layer-button" disabled={!flower} onClick={() => onLayer('front')}><ArrowUp size={14} /> Bring front</button>
             </div>
-            <div className="range-controls">
+          <div className="range-controls">
               <label>
                 <span><RotateCw size={13} /> Rotation <output>{stem.rotation}°</output></span>
-                <input aria-label="Rotation" type="range" min={-30} max={30} value={stem.rotation} disabled={!flower}
+                <input aria-label="Rotation" type="range" min={0} max={360} value={((stem.rotation % 360) + 360) % 360} disabled={!flower}
                   onChange={(event) => onAdjust({ rotation: Number(event.target.value), scale: stem.scale })}
                   onPointerUp={onCommit} onPointerCancel={onCommit} onKeyUp={onCommit} onBlur={onCommit} />
               </label>
@@ -213,7 +242,7 @@ export function CustomizerPanel(props: Props) {
           </div>
         </>}
         {tab === 'wrapper' && <>
-          <PanelHeading title="Choose a wrapper" description="Resize or shift the paper to tuck in the stems." />
+          <PanelHeading title="Choose your bouquet sleeve" description="Pick the paper style that wraps and holds your flowers together." />
           <div className="material-grid">
             {wrappers.map((asset) => (
               <button type="button" className="material-option" key={asset.id} aria-pressed={bouquet.wrapperId === asset.id} onClick={() => onWrapper(asset.id)}>
@@ -226,19 +255,19 @@ export function CustomizerPanel(props: Props) {
           </div>
           <div className="stem-controls range-controls wrapper-size-control">
             <label className="wrapper-size-range">
-              <span><Maximize2 size={13} /> Wrapper size <output>{bouquet.wrapperSize}%</output></span>
+              <span><Maximize2 size={13} /> Sleeve size <output>{bouquet.wrapperSize}%</output></span>
               <input aria-label="Wrapper size" type="range" min={wrapperSizeLimits.min} max={wrapperSizeLimits.max}
                 value={bouquet.wrapperSize} onChange={(event) => onWrapperSize(Number(event.target.value))}
                 onPointerUp={onCommit} onPointerCancel={onCommit} onKeyUp={onCommit} onBlur={onCommit} />
             </label>
             {(['width', 'height'] as const).map((axis) => {
               const value = axis === 'width' ? bouquet.wrapperWidth : bouquet.wrapperHeight
-              return <label key={axis}><span>Wrapper {axis} <output>{value}%</output></span><input aria-label={`Wrapper ${axis}`} type="range" min="75" max="125" value={value} onChange={(event) => onWrapperDimensions(axis, Number(event.target.value))} onPointerUp={onCommit} onBlur={onCommit} /></label>
+              return <label key={axis}><span>Sleeve {axis} <output>{value}%</output></span><input aria-label={`Sleeve ${axis}`} type="range" min="75" max="125" value={value} onChange={(event) => onWrapperDimensions(axis, Number(event.target.value))} onPointerUp={onCommit} onBlur={onCommit} /></label>
             })}
             {([{ axis: 'x', label: 'Left / Right' }, { axis: 'y', label: 'Up / Down' }] as const).map(({ axis, label }) => (
               <label key={axis}>
                 <span>{label} <output>{bouquet.wrapperPosition[axis]}%</output></span>
-                <input aria-label={`Wrapper position ${label.toLowerCase()}`} type="range"
+                <input aria-label={`Sleeve position ${label.toLowerCase()}`} type="range"
                   min={wrapperPositionLimits[axis].min} max={wrapperPositionLimits[axis].max}
                   value={bouquet.wrapperPosition[axis]} onChange={(event) => onWrapperPosition(axis, Number(event.target.value))}
                   onPointerUp={onCommit} onPointerCancel={onCommit} onKeyUp={onCommit} onBlur={onCommit} />
@@ -319,9 +348,20 @@ export function CustomizerPanel(props: Props) {
             <label><span><Maximize2 size={13} /> Size <output>{Math.round(bouquet.note.scale * 100)}%</output></span><input aria-label="Note size" type="range" min={65} max={160} value={Math.round(bouquet.note.scale * 100)} onChange={(event) => onNote({ scale: Number(event.target.value) / 100, enabled: true })} onPointerUp={onCommit} onKeyUp={onCommit} /></label>
           </div>
         </>}
+        {tab === 'background' && <>
+          <PanelHeading title="Set the scene" description="Choose a soft backdrop for your bouquet." />
+          <div className="background-theme-grid" aria-label="Background themes">
+            {(['blush', 'lavender', 'sage'] as const).map((theme) => <button type="button" key={theme} className={`background-theme-card background-theme-${theme}`} aria-pressed={stageBackground === theme} onClick={() => onStageBackground(theme)}><span className="background-theme-preview"><Flower2 size={36} strokeWidth={1.2} /></span><span>{theme[0].toUpperCase() + theme.slice(1)}</span>{stageBackground === theme && <Check size={16} aria-hidden="true" />}</button>)}
+          </div>
+        </>}
+        {tab === 'giftwrap' && <>
+          <PanelHeading title="Gift wrap" description="Hide the bouquet and reveal it as a surprise." />
+          <div className="gift-wrap-choice-grid">{['image.png', 'image copy.png', 'image copy 2.png', 'image copy 3.png'].map((asset, index) => { const path = `/assets/GiftWrap/${asset}`; return <button type="button" key={asset} className={`gift-wrap-choice ${giftWrapAsset === path ? 'is-selected' : ''}`} aria-pressed={giftWrapAsset === path} onClick={() => onGiftWrapAsset(path)}><span className="gift-wrap-choice-art"><img src={path} alt={`Gift wrap design ${index + 1}`} /></span><span>Design {index + 1}</span>{giftWrapAsset === path && <Check size={16} aria-hidden="true" />}</button> })}</div>
+          <p className="photo-share-hint">This cover appears before the bouquet is unwrapped in Preview and shared links.</p>
+        </>}
         {tab === 'share' && <>
           <PanelHeading title="Send your bouquet" description="Save a picture or share an interactive bouquet they can unwrap." />
-          {bouquet.photoPick.enabled && <p className="photo-share-hint">Your photo is included in PNG downloads. Share links currently show the bouquet without the uploaded photo.</p>}
+          {bouquet.photoPick.enabled && <p className="photo-share-hint">Your uploaded photo is included in PNG downloads. Shared links omit uploaded photos for reliable link sizes.</p>}
           <div className="export-options">
             <button type="button" className="primary-button" disabled={downloading} onClick={onExport}><Download size={17} /> {downloading ? 'Preparing PNG…' : 'Download PNG'}</button>
             <button type="button" className="secondary-button" onClick={onShare}><Link2 size={17} /> Copy Share Link</button>
