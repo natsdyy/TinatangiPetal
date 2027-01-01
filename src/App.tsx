@@ -130,6 +130,7 @@ export default function App() {
 
   useEffect(() => {
     document.querySelector('.home-contact')?.setAttribute('id', 'contact')
+    document.querySelector('.partnership-email')?.setAttribute('href', '#contact')
     function openContact(event: MouseEvent) {
       const target = event.target
       if (!(target instanceof Element)) return
@@ -143,8 +144,8 @@ export default function App() {
       }
       document.querySelector('.home-contact')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }
-    document.addEventListener('click', openContact)
-    return () => document.removeEventListener('click', openContact)
+    document.addEventListener('click', openContact, true)
+    return () => document.removeEventListener('click', openContact, true)
   }, [])
 
   useEffect(() => {
