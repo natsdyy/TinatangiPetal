@@ -63,6 +63,7 @@ export default function App() {
   const autoplayAttempted = useRef(false)
   const musicTimelineRef = useRef<HTMLDivElement | null>(null)
   const [layersHost, setLayersHost] = useState<HTMLElement | null>(null)
+  const [quickControlsHost, setQuickControlsHost] = useState<HTMLElement | null>(null)
   const { current: bouquet } = history
 
   useEffect(() => {
@@ -256,7 +257,7 @@ export default function App() {
     <MotionConfig reducedMotion="user">
       <header className={`site-header ${giftView && shared ? 'recipient-header' : ''}`}>
         <div className="header-inner flex items-center justify-between">
-          <div className="brand flex items-center"><img src={`${import.meta.env.BASE_URL}petal.svg`} alt="" /><span>Tinatangi <i>Blooms</i></span></div>
+          <button type="button" className="brand brand-home-button flex items-center" onClick={() => { setShowHome(true); setGiftView(false) }} aria-label="Go to home"><img src={`${import.meta.env.BASE_URL}petal.svg`} alt="" /><span>Tinatangi <i>Blooms</i></span></button>
           {!giftView && <HeaderActions canUndo={history.past.length > 0 || Boolean(history.beforeEdit)} canRedo={history.future.length > 0}
             onUndo={undo} onRedo={redo} onShare={() => { setTab('share'); setMobilePanelOpen(true) }} onPreview={() => { autoplayAttempted.current = false; setWrapped(true); setGiftView(true) }} onClear={() => setShowClearConfirm(true)} />}
           {giftView && !shared && <button type="button" className="secondary-button preview-editor-button" onClick={() => { musicRef.current?.pause(); setMusicPlaying(false); setGiftView(false); setWrapped(false); setAnimation(0) }}>Back to editor</button>}
@@ -270,7 +271,7 @@ export default function App() {
         <audio ref={musicRef} src={`${import.meta.env.BASE_URL}assets/tahanan-wedding.mp3`} preload="metadata" onLoadedMetadata={(event) => { const duration = event.currentTarget.duration; if (Number.isFinite(duration)) setMusicDuration(duration) }} onEnded={() => setMusicPlaying(false)} />
         <div className="studio-grid">
           {giftView && <div className={`gift-music-player ${musicPlaying ? 'is-playing' : ''} ${giftMusicCompact ? 'is-compact' : ''}`}><button type="button" className="gift-music-disc" onClick={toggleMusic} aria-label={musicPlaying ? 'Pause music' : 'Play music'}><img src={`${import.meta.env.BASE_URL}assets/tahanan.png`} alt="Tahanan cover art" /></button><span>Tahanan <small>{musicPlaying ? 'Playing' : 'Tap CD to play'}</small></span></div>}
-          <BouquetStage bouquet={bouquet} giftWrapAsset={giftWrapAsset} tab={tab} selected={selected} selectedLight={selectedLight} onSelectLight={setSelectedLight} wrapped={wrapped} readOnly={giftView} showSelection={!giftView && showSelection && tab === 'flowers'} animation={animation} layersHost={layersHost}
+          <BouquetStage bouquet={bouquet} giftWrapAsset={giftWrapAsset} tab={tab} selected={selected} selectedLight={selectedLight} onSelectLight={setSelectedLight} wrapped={wrapped} readOnly={giftView} showSelection={!giftView && showSelection && tab === 'flowers'} animation={animation} layersHost={layersHost} quickControlsHost={quickControlsHost}
             onSelect={selectStem} onAdjust={adjustStem} onCommit={commitEdit} onCancel={cancelEdit}
             onLayerEdit={(next, commit = true) => update(() => next, commit)} onExpandStage={() => setMobilePanelOpen(false)}
             onAddStem={() => { if (bouquet.slots.filter((stem) => stem.flowerId).length >= 10) setShowStemUpgrade(true); else { setTab('flowers'); setStemPickerRequest((value) => value + 1) } }}
@@ -282,7 +283,7 @@ export default function App() {
             onLetterMove={(x, y) => update((value) => ({ ...value, letter: { ...value.letter, x, y } }), false)}
             onDropFlower={(index, flowerId) => { patchStem(index, { flowerId, rotation: 0, scale: 1, x: 0, y: 0 }); setSelected(index); setShowSelection(true); setTab('flowers') }}
             onUnwrap={() => { setAnimation((value) => value + 1); setWrapped(false); toggleMusic() }} />
-          {!giftView && <CustomizerPanel panelOpen={mobilePanelOpen} onTogglePanel={() => setMobilePanelOpen((open) => !open)} bouquet={bouquet} tab={tab} selected={selected} selectedLight={selectedLight} onSelectLight={setSelectedLight} downloading={downloading}
+          {!giftView && <CustomizerPanel quickControlsHost={setQuickControlsHost} panelOpen={mobilePanelOpen} onTogglePanel={() => setMobilePanelOpen((open) => !open)} bouquet={bouquet} tab={tab} selected={selected} selectedLight={selectedLight} onSelectLight={setSelectedLight} downloading={downloading}
             onTab={(nextTab) => { setTab(nextTab); setMobilePanelOpen(true) }}
             stageBackground={stageBackground} onStageBackground={setStageBackground}
             giftWrapAsset={giftWrapAsset} onGiftWrapAsset={setGiftWrapAsset}

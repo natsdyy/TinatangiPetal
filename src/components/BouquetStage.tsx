@@ -7,12 +7,13 @@ import { clamp } from '../data/bouquet'
 import type { Adjustment, Bouquet, Stem } from '../data/bouquet'
 import { ART_HEIGHT, ART_WIDTH, FLOWER_HEIGHT, FLOWER_WIDTH, PHOTO_PICK_RECT, getWrapperRect, slotLayout } from '../data/slotLayout'
 import { GiftNoteCard } from './GiftNoteCard'
-import { StageLayers } from './StageLayers'
+import { StageLayers, type LayerTarget } from './StageLayers'
 
 type Props = {
   giftWrapAsset: string
   onSurprise?: () => void
   layersHost: HTMLElement | null
+  quickControlsHost: HTMLElement | null
   onLayerEdit: (bouquet: Bouquet, commit?: boolean) => void
   onExpandStage: () => void
   bouquet: Bouquet
@@ -42,7 +43,7 @@ type Props = {
 
 type Drag = { index: number; id: number; x: number; y: number; width: number; height: number; adjustment: Pick<Stem, 'rotation' | 'scale' | 'x' | 'y'>; moved: boolean }
 
-export function BouquetStage({ bouquet, giftWrapAsset, tab, selected, selectedLight, onSelectLight, showSelection, wrapped, readOnly, animation, layersHost, onSelect, onAdjust, onCommit, onCancel, onUnwrap, onDropFlower, onAddStem, onNoteMove, onWrapperMove, onGreeneryMove, onPhotoPickMove, onLightMove, onLetterMove, onLayerEdit, onExpandStage }: Props) {
+export function BouquetStage({ bouquet, giftWrapAsset, tab, selected, selectedLight, onSelectLight, showSelection, wrapped, readOnly, animation, layersHost, quickControlsHost, onSelect, onAdjust, onCommit, onCancel, onUnwrap, onDropFlower, onAddStem, onNoteMove, onWrapperMove, onGreeneryMove, onPhotoPickMove, onLightMove, onLetterMove, onLayerEdit, onExpandStage }: Props) {
   const [letterOpen, setLetterOpen] = useState(false)
   const [viewerLightsOn, setViewerLightsOn] = useState(() => bouquet.lightStrands.some((strand) => strand.on))
   const [letterFrame, setLetterFrame] = useState(0)
@@ -50,6 +51,28 @@ export function BouquetStage({ bouquet, giftWrapAsset, tab, selected, selectedLi
   const [arranging, setArranging] = useState(false)
   const [revealedFlowers, setRevealedFlowers] = useState<number | null>(null)
   const [showLetterPrompt, setShowLetterPrompt] = useState(false)
+  const [quickTarget, setQuickTarget] = useState<LayerTarget | null>(null)
+  const lastFlowerTap = useRef<{ index: number; time: number } | null>(null)
+  function selectFlowerOnTap(index: number, hasFlower: boolean) {
+    const now = Date.now()
+    const previous = lastFlowerTap.current
+    lastFlowerTap.current = { index, time: now }
+    if (hasFlower && previous?.index === index && now - previous.time < 450) {
+      lastFlowerTap.current = null
+      setQuickTarget({ kind: 'flower', index })
+    } else onSelect(index)
+  }
+  const lastDecorationTap = useRef<{ kind: LayerTarget['kind']; index: number; time: number } | null>(null)
+  function openDecorationOnDoubleTap(kind: 'light' | 'photo' | 'letter', index: number) {
+    if (readOnly) return
+    const now = Date.now()
+    const previous = lastDecorationTap.current
+    lastDecorationTap.current = { kind, index, time: now }
+    if (previous?.kind === kind && previous.index === index && now - previous.time < 450) {
+      lastDecorationTap.current = null
+      setQuickTarget({ kind, index })
+    }
+  }
   const promptRef = useRef<HTMLButtonElement>(null)
   const [letterGuide, setLetterGuide] = useState('')
   useEffect(() => {
@@ -240,7 +263,7 @@ export function BouquetStage({ bouquet, giftWrapAsset, tab, selected, selectedLi
               <div className="bouquet-art">
                 <div className="bouquet-shadow" aria-hidden="true" />
                 <img className="wrapper-art layer-back" style={wrapperStyle} src={wrapper.back} alt="" draggable={false} onPointerDown={(event) => startLayerDrag(event, 'wrapper')} onPointerMove={moveLayerDrag} onPointerUp={endLayerDrag} onPointerCancel={endLayerDrag} />
-                <div className="art-layer layer-greenery" style={{ transform: `translate(${bouquet.greeneryPosition.x}%, ${bouquet.greeneryPosition.y}%) scale(${bouquet.greeneryWidth / 100}, ${bouquet.greeneryHeight / 100})` }} onPointerDown={(event) => startLayerDrag(event, 'greenery')} onPointerMove={moveLayerDrag} onPointerUp={endLayerDrag} onPointerCancel={endLayerDrag} aria-label="Drag greenery" role="group">
+                <div className="art-layer layer-greenery" style={{ transform: `translate(${bouquet.greeneryPosition.x}%, ${bouquet.greeneryPosition.y}%) scale(${bouquet.greeneryWidth / 100}, ${bouquet.greeneryHeight / 100})`, zIndex: 10 + (bouquet.greeneryLayer ?? -1) }} onPointerDown={(event) => startLayerDrag(event, 'greenery')} onPointerMove={moveLayerDrag} onPointerUp={endLayerDrag} onPointerCancel={endLayerDrag} aria-label="Drag greenery" role="group">
                   {greenery.filter(({ id }) => bouquet.greeneryIds.includes(id)).map(({ id, path }) => <img key={id} src={path} alt="" draggable={false} />)}
                 </div>
                 <div className="art-layer layer-flowers">
@@ -250,7 +273,7 @@ export function BouquetStage({ bouquet, giftWrapAsset, tab, selected, selectedLi
                     const active = showSelection && selected === index
                     const style: CSSProperties = {
                       left: `${slot.left - FLOWER_WIDTH / 2 + stem.x}%`, top: `${slot.top + stem.y}%`,
-                      width: `${FLOWER_WIDTH}%`, height: `${FLOWER_HEIGHT}%`, zIndex: slot.zIndex + stem.layer,
+                      width: `${FLOWER_WIDTH}%`, height: `${FLOWER_HEIGHT}%`, zIndex: 10 + stem.layer,
                       transform: `rotate(${slot.rotation + stem.rotation}deg) scale(${slot.scale * stem.scale})`,
                     }
                     return (
@@ -267,7 +290,7 @@ export function BouquetStage({ bouquet, giftWrapAsset, tab, selected, selectedLi
                           aria-label={`${slot.name}: ${flower?.name ?? 'Add flower'}`} aria-pressed={selected === index}
                           onPointerDown={(event) => startDrag(event, index)} onPointerMove={moveDrag}
                           onPointerUp={(event) => endDrag(event)} onPointerCancel={(event) => endDrag(event, true)}
-                          onLostPointerCapture={(event) => endDrag(event, true)} onClick={() => onSelect(index)}
+                          onLostPointerCapture={(event) => endDrag(event, true)} onClick={() => selectFlowerOnTap(index, Boolean(flower))}
                           onDragOver={(event) => { if (event.dataTransfer.types.includes('application/x-petal-flower')) event.preventDefault() }}
                           onDrop={(event) => { event.preventDefault(); const id = event.dataTransfer.getData('application/x-petal-flower'); if (flowers.some((item) => item.id === id)) onDropFlower(index, id as typeof flowers[number]['id']) }}
                         >
@@ -279,16 +302,16 @@ export function BouquetStage({ bouquet, giftWrapAsset, tab, selected, selectedLi
                 </div>
                 {bouquet.lights.enabled && <img className={`light-decoration ${bouquet.lights.on ? 'is-on' : ''}`} src={bouquet.lights.asset === 'copy' ? '/assets/Decoration/Lights/Off/image copy.png' : bouquet.lights.on ? '/assets/Decoration/Lights/On/Lightson.png' : '/assets/Decoration/Lights/Off/Lightsoff.png'} alt="" draggable={false}
                   style={{ left: `${4 + bouquet.lights.x}%`, top: `${36 + bouquet.lights.y}%`, width: `${bouquet.lights.width}%`, transform: `scale(${bouquet.lights.scale}) rotate(${bouquet.lights.rotation}deg)`, zIndex: bouquet.lights.layer < 0 ? 2 : bouquet.lights.layer > 0 ? 5 : 3 }} />}
-                {bouquet.lightStrands.map((strand, index) => { const lit = readOnly ? viewerLightsOn : strand.on; return <img key={index} className={`light-decoration ${index === selectedLight ? 'is-selected' : ''} ${!readOnly && tab === 'decorations' ? 'is-draggable' : ''} ${lit ? 'is-on' : ''}`} src={strand.asset === 'copy' ? lit ? '/assets/Decoration/Lights/On/image.png' : '/assets/Decoration/Lights/Off/image copy.png' : lit ? '/assets/Decoration/Lights/On/Lightson.png' : '/assets/Decoration/Lights/Off/Lightsoff.png'} alt={`Light strand ${index + 1}`} draggable={false} onPointerDown={(event) => beginLightDrag(event, index)} onPointerMove={moveLightDrag} onPointerUp={endLightDrag} onPointerCancel={endLightDrag}
-                  style={{ left: `${4 + strand.x}%`, top: `${36 + strand.y}%`, width: `${strand.width}%`, transform: `scale(${strand.scale}) rotate(${strand.rotation}deg)`, zIndex: strand.layer < 0 ? 2 : strand.layer > 0 ? 5 : 3 }} /> })}
-                <img className={`wrapper-art layer-front ${!readOnly && tab === 'wrapper' ? 'is-draggable' : ''}`} style={wrapperStyle} src={wrapper.front} alt="" draggable={false} onPointerDown={(event) => startLayerDrag(event, 'wrapper')} onPointerMove={moveLayerDrag} onPointerUp={endLayerDrag} onPointerCancel={endLayerDrag} />
+                {bouquet.lightStrands.map((strand, index) => { const lit = readOnly ? viewerLightsOn : strand.on; return <img key={index} className={`light-decoration ${index === selectedLight ? 'is-selected' : ''} ${!readOnly && tab === 'decorations' ? 'is-draggable' : ''} ${lit ? 'is-on' : ''}`} src={strand.asset === 'copy' ? lit ? '/assets/Decoration/Lights/On/image.png' : '/assets/Decoration/Lights/Off/image copy.png' : lit ? '/assets/Decoration/Lights/On/Lightson.png' : '/assets/Decoration/Lights/Off/Lightsoff.png'} alt={`Light strand ${index + 1}`} draggable={false} onClick={() => openDecorationOnDoubleTap('light', index)} onPointerDown={(event) => beginLightDrag(event, index)} onPointerMove={moveLightDrag} onPointerUp={endLightDrag} onPointerCancel={endLightDrag}
+                  style={{ left: `${4 + strand.x}%`, top: `${36 + strand.y}%`, width: `${strand.width}%`, transform: `scale(${strand.scale}) rotate(${strand.rotation}deg)`, zIndex: 10 + strand.layer }} /> })}
+                <img className={`wrapper-art layer-front ${!readOnly && tab === 'wrapper' ? 'is-draggable' : ''}`} style={{ ...wrapperStyle, zIndex: 10 + (bouquet.wrapperLayer ?? 30) }} src={wrapper.front} alt="" draggable={false} onPointerDown={(event) => startLayerDrag(event, 'wrapper')} onPointerMove={moveLayerDrag} onPointerUp={endLayerDrag} onPointerCancel={endLayerDrag} />
                 {bouquet.photoPick.enabled && bouquet.photoPick.image && <div className={`photo-pick ${!readOnly && tab === 'decorations' ? 'is-draggable' : ''}`}
-                  style={{ left: `${PHOTO_PICK_RECT.left + bouquet.photoPick.x}%`, top: `${PHOTO_PICK_RECT.top + bouquet.photoPick.y}%`, width: `${PHOTO_PICK_RECT.width * bouquet.photoPick.width / 100}%`, height: `${PHOTO_PICK_RECT.height * bouquet.photoPick.height / 100}%`, transform: `scale(${bouquet.photoPick.scale})`, zIndex: bouquet.photoPick.layer < 0 ? 2 : bouquet.photoPick.layer > 0 ? 5 : 3 }}
-                  onPointerDown={(event) => startLayerDrag(event, 'photo')} onPointerMove={moveLayerDrag} onPointerUp={endLayerDrag} onPointerCancel={endLayerDrag} aria-label="Photo pick">
+                  style={{ left: `${PHOTO_PICK_RECT.left + bouquet.photoPick.x}%`, top: `${PHOTO_PICK_RECT.top + bouquet.photoPick.y}%`, width: `${PHOTO_PICK_RECT.width * bouquet.photoPick.width / 100}%`, height: `${PHOTO_PICK_RECT.height * bouquet.photoPick.height / 100}%`, transform: `scale(${bouquet.photoPick.scale})`, zIndex: 10 + bouquet.photoPick.layer }}
+                  onClick={() => openDecorationOnDoubleTap('photo', 0)} onPointerDown={(event) => startLayerDrag(event, 'photo')} onPointerMove={moveLayerDrag} onPointerUp={endLayerDrag} onPointerCancel={endLayerDrag} aria-label="Photo pick">
                   <img className="photo-pick-image" src={bouquet.photoPick.image} alt="Your photo" draggable={false} />
                   <img className="photo-pick-frame" src="/assets/Decoration/image.png" alt="" draggable={false} />
                 </div>}
-                {bouquet.letter.enabled && <button type="button" className={`letter-decoration ${readOnly ? 'is-viewer-letter' : ''}`} onClick={openLetter} onPointerDown={beginLetterDrag} onPointerMove={moveLetterDrag} onPointerUp={endLetterDrag} onPointerCancel={endLetterDrag} aria-label={readOnly ? 'Open letter — tap here' : 'Letter decoration'} style={{ left: `${66 + bouquet.letter.x}%`, top: `${29 + bouquet.letter.y}%`, transform: `rotate(${bouquet.letter.rotation}deg) scale(${bouquet.letter.scale})`, zIndex: bouquet.letter.layer < 0 ? 2 : bouquet.letter.layer > 0 ? 6 : 3 }}><img src={`/assets/Decoration/Mail-Letter/${['1-Front.png', '2-Cracked.png', '3-OpenLetter.png', '4-Open.png'][letterFrame]}`} alt="" /></button>}
+                {bouquet.letter.enabled && <button type="button" className={`letter-decoration ${readOnly ? 'is-viewer-letter' : ''}`} onClick={() => { if (readOnly) openLetter(); else openDecorationOnDoubleTap('letter', 0) }} onPointerDown={beginLetterDrag} onPointerMove={moveLetterDrag} onPointerUp={endLetterDrag} onPointerCancel={endLetterDrag} aria-label={readOnly ? 'Open letter — tap here' : 'Letter decoration'} style={{ left: `${66 + bouquet.letter.x}%`, top: `${29 + bouquet.letter.y}%`, transform: `rotate(${bouquet.letter.rotation}deg) scale(${bouquet.letter.scale})`, zIndex: 10 + bouquet.letter.layer }}><img src={`/assets/Decoration/Mail-Letter/${['1-Front.png', '2-Cracked.png', '3-OpenLetter.png', '4-Open.png'][letterFrame]}`} alt="" /></button>}
                 <AnimatePresence>{bouquet.note.enabled && <GiftNoteCard note={bouquet.note} onPointerDown={readOnly ? undefined : startNoteDrag} onPointerMove={readOnly ? undefined : moveNoteDrag} onPointerUp={readOnly ? undefined : endNoteDrag} onResizeStart={readOnly ? undefined : startNoteResize} onResizeMove={readOnly ? undefined : moveNoteResize} onResizeUp={readOnly ? undefined : endNoteResize} />}</AnimatePresence>
               </div>
             </motion.div>
@@ -314,7 +337,7 @@ export function BouquetStage({ bouquet, giftWrapAsset, tab, selected, selectedLi
         )}
       </AnimatePresence>
       {!wrapped && !readOnly && (
-        <StageLayers bouquet={bouquet} change={onLayerEdit} commit={onCommit} expand={onExpandStage} host={layersHost} />
+        <StageLayers bouquet={bouquet} change={onLayerEdit} commit={onCommit} expand={onExpandStage} host={layersHost} quickControlsHost={quickControlsHost} quickTarget={quickTarget} />
       )}
       {!wrapped && !readOnly && (
         <div className="stage-footer">

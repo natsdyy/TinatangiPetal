@@ -31,6 +31,7 @@ const tabs = [
 
 export type Tab = typeof tabs[number]['id']
 type Props = {
+  quickControlsHost: (element: HTMLElement | null) => void
   stemPickerRequest: number
   bouquet: Bouquet
   tab: Tab
@@ -190,6 +191,7 @@ export function CustomizerPanel(props: Props) {
           {secondaryTabs.map(({ id, name, icon: Icon }) => <button type="button" key={id} role="menuitem" className={tab === id ? 'is-active' : ''} onClick={() => selectTab(id)}><Icon size={17} strokeWidth={1.65} /><span>{name}</span></button>)}
         </div>}
       </div>
+      <div ref={props.quickControlsHost} className="desktop-quick-controls-host" />
       <div id="customizer-content" className="customizer-content" role="tabpanel" aria-labelledby={`tab-${tab}`} tabIndex={0}>
         {tab === 'flowers' && <>
           <div className="flowers-heading-row">

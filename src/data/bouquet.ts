@@ -11,7 +11,7 @@ export type PhotoPick = { enabled: boolean; image: string; x: number; y: number;
 export type LightAsset = 'on' | 'off' | 'copy'
 export type LetterDecoration = { enabled: boolean; message: string; x: number; y: number; scale: number; rotation: number; layer: number }
 export type LightDecoration = { enabled: boolean; on: boolean; asset: LightAsset; x: number; y: number; scale: number; width: number; rotation: number; layer: number; points: [number, number][] }
-export type Bouquet = { wrapperId: WrapperId; wrapperSize: number; wrapperWidth: number; wrapperHeight: number; wrapperPosition: WrapperPosition; greeneryWidth: number; greeneryHeight: number; greeneryPosition: WrapperPosition; greeneryIds: GreeneryId[]; slots: Stem[]; note: Note; photoPick: PhotoPick; lights: LightDecoration; lightStrands: LightDecoration[]; letter: LetterDecoration }
+export type Bouquet = { wrapperId: WrapperId; wrapperLayer?: number; greeneryLayer?: number; wrapperSize: number; wrapperWidth: number; wrapperHeight: number; wrapperPosition: WrapperPosition; greeneryWidth: number; greeneryHeight: number; greeneryPosition: WrapperPosition; greeneryIds: GreeneryId[]; slots: Stem[]; note: Note; photoPick: PhotoPick; lights: LightDecoration; lightStrands: LightDecoration[]; letter: LetterDecoration }
 export type Adjustment = Partial<Pick<Stem, 'rotation' | 'scale' | 'x' | 'y'>>
 
 export const noteLimits = { to: 24, from: 24, message: 100 }
@@ -26,6 +26,8 @@ const arrangement = (ids: (FlowerId | null)[]): Stem[] =>
 
 export const initialBouquet: Bouquet = {
   wrapperId: 'ivory',
+  wrapperLayer: 30,
+  greeneryLayer: -1,
   wrapperSize: wrapperSizeLimits.default,
   wrapperWidth: 100,
   wrapperHeight: 100,
