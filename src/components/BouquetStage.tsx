@@ -139,7 +139,7 @@ export function BouquetStage({ bouquet, giftWrapAsset, tab, selected, selectedLi
     if (!readOnly || letterOpen || letterFrame > 0) return
     setShowLetterPrompt(false)
     setLetterFrame(1)
-    for (const [index, delay] of [260, 520, 780].entries()) letterTimers.current.push(window.setTimeout(() => setLetterFrame(index + 2), delay))
+    for (const [index, delay] of [260, 520, 780].entries()) letterTimers.current.push(window.setTimeout(() => setLetterFrame(index + 1), delay))
     letterTimers.current.push(window.setTimeout(() => setLetterOpen(true), 1050))
   }
   const drag = useRef<Drag | null>(null)
