@@ -126,6 +126,17 @@ export default function App() {
   }, [musicOpen])
 
   useEffect(() => {
+    function openContact(event: MouseEvent) {
+      const target = event.target
+      if (!(target instanceof Element) || !target.closest('.home-feedback-link')) return
+      event.preventDefault()
+      document.querySelector('.home-contact')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+    document.addEventListener('click', openContact)
+    return () => document.removeEventListener('click', openContact)
+  }, [])
+
+  useEffect(() => {
     if (!notice) return
     const timer = window.setTimeout(() => setNotice(''), 3800)
     return () => window.clearTimeout(timer)
