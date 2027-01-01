@@ -27,7 +27,16 @@ export function StageLayers({ bouquet, change, commit, expand, host, quickContro
     if (!target) return
     change(target.kind === 'flower' ? { ...base, slots: base.slots.map((entry, index) => index === target.index ? { ...entry, ...values } : entry) } : target.kind === 'light' ? { ...base, lightStrands: base.lightStrands.map((entry, index) => index === target.index ? { ...entry, ...values } : entry) } : target.kind === 'photo' ? { ...base, photoPick: { ...base.photoPick, ...values } } : { ...base, letter: { ...base.letter, ...values } }, finish)
   }
+  function onSelectedArtwork(x: number, y: number) {
+    if (!target) return false
+    const stage = document.querySelector('.stage-card')
+    const artwork = target.kind === 'flower' ? stage?.querySelectorAll('.stem-target')[target.index] : target.kind === 'light' ? stage?.querySelectorAll('.light-decoration')[target.index + (bouquet.lights.enabled ? 1 : 0)] : stage?.querySelector(target.kind === 'photo' ? '.photo-pick' : '.letter-decoration')
+    if (!artwork) return false
+    const rect = artwork.getBoundingClientRect()
+    return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
+  }
   function start(event: PointerEvent<HTMLDivElement>) {
+    if (!onSelectedArtwork(event.clientX, event.clientY)) return
     const frame = event.currentTarget.closest('.stage-card')?.querySelector('.art-frame')?.getBoundingClientRect()
     if (!frame || !item) return
     gesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY, width: frame.width, height: frame.height, start: bouquet }
@@ -71,7 +80,7 @@ export function StageLayers({ bouquet, change, commit, expand, host, quickContro
     if (!target) return
     const closeOnOutsideTap = (event: globalThis.PointerEvent) => {
       const element = event.target as Element
-      if (element.closest('.stage-layer-toolbar') || element.closest('.stage-layers')) return
+      if (element.closest('.stage-layer-toolbar') || element.closest('.stage-layers') || onSelectedArtwork(event.clientX, event.clientY)) return
       finish()
       setTarget(null)
     }
