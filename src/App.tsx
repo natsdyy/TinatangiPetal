@@ -108,6 +108,16 @@ export default function App() {
   }, [])
 
   useEffect(() => {
+    if (!musicOpen) return
+    function closeMusicOutside(event: PointerEvent) {
+      const target = event.target
+      if (target instanceof Element && !target.closest('.music-player-card')) setMusicOpen(false)
+    }
+    document.addEventListener('pointerdown', closeMusicOutside)
+    return () => document.removeEventListener('pointerdown', closeMusicOutside)
+  }, [musicOpen])
+
+  useEffect(() => {
     if (!notice) return
     const timer = window.setTimeout(() => setNotice(''), 3800)
     return () => window.clearTimeout(timer)

@@ -337,6 +337,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
 .is-wrapped .stage-card { width: min(100%, 980px); aspect-ratio: 1.2; min-height: min(72dvh, 760px); margin-inline: auto; border-radius: 30px; box-shadow: 0 20px 55px #57314118; }
 .unwrap-overlay { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; }
 .kraft-sleeve { position: relative; flex: none; width: min(54%, 250px); aspect-ratio: .76; filter: drop-shadow(0 14px 13px #69473b35); }
+.kraft-sleeve { cursor: pointer; }
 @keyframes gift-wrap-shake { 0%, 100% { transform: rotate(0deg) translateX(0); } 12% { transform: rotate(-1.8deg) translateX(-3px); } 24% { transform: rotate(1.8deg) translateX(3px); } 36% { transform: rotate(-1.3deg) translateX(-2px); } 48% { transform: rotate(1.3deg) translateX(2px); } 60% { transform: rotate(-.7deg); } 72% { transform: rotate(.7deg); } 84% { transform: rotate(0); } }
 .unwrap-overlay .kraft-sleeve { animation: gift-wrap-shake 2.6s ease-in-out infinite; transform-origin: 50% 88%; }
 .kraft-sleeve-back, .kraft-sleeve-front, .kraft-sleeve-fold { position: absolute; inset: 0; }
@@ -347,7 +348,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
 .kraft-sleeve-fold { background: linear-gradient(110deg, #f3dfbd, #d5b28b); clip-path: polygon(0 0, 50% 28%, 100% 0, 50% 48%); }
 .kraft-sleeve-twine { position: absolute; z-index: 2; left: 22%; top: 68%; width: 56%; height: 4%; border-top: 3px solid #8b6448; border-bottom: 3px solid #8b6448; transform: rotate(-2deg); }
 .kraft-sleeve-label { position: absolute; z-index: 3; top: 44%; left: 16%; width: 68%; padding: 11px 6px; text-align: center; background: #fff9eb; color: #795d50; border-radius: 4px; transform: rotate(-5deg); font: clamp(19px, 4vw, 27px)/1 var(--serif); box-shadow: 0 4px 9px #67435424; }
-.unwrap-button { position: relative; z-index: 3; flex: none; }
+.unwrap-hint { flex: none; margin-top: 4px; color: var(--plum-dark); font-size: 12px; font-weight: 750; letter-spacing: .02em; opacity: .85; }
 .gift-edit-button { display: flex; margin: 18px auto 0; }
 .typed-gift-message { width: min(100%, 620px); min-height: 100px; margin: 22px auto 0; padding: 24px 28px; border: 1px solid #ead8cd; border-radius: 16px; background: #fffaf1; color: #654d57; box-shadow: 0 10px 28px #57314112; white-space: pre-wrap; font: 22px/1.35 var(--serif); }
 .typed-gift-message.note-theme-sage { background: #f1f5e9; color: #587052; }.typed-gift-message.note-theme-sunshine { background: #fff8d9; color: #80652c; }.typed-gift-message.note-theme-lavender { background: #f5effa; color: #725682; }
@@ -537,6 +538,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
 .letter-decoration { position: absolute; z-index: 6; left: 66%; top: 29%; width: 25%; padding: 0; border: 0; background: transparent; pointer-events: auto; touch-action: none; cursor: grab; filter: drop-shadow(0 5px 5px #60434b2c); user-select: none; }
 .letter-decoration:active { cursor: grabbing; }
 .letter-decoration img { display: block; width: 100%; pointer-events: none; user-select: none; }
+.letter-prompt { position: absolute; z-index: 12; left: 4%; top: 12%; display: flex; align-items: center; gap: 8px; padding: 9px 12px; border: 1px solid #e6cbd8; border-radius: 12px; background: #fffdfbf2; color: var(--plum-dark); box-shadow: 0 6px 18px #57314122; font-size: 12px; font-weight: 750; }
+.letter-guide { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 11; pointer-events: none; }
 .letter-decoration span { position: absolute; left: 18%; top: 26%; width: 64%; height: 39%; overflow: hidden; color: #654354; font: 8px/1.2 var(--serif); white-space: pre-wrap; text-align: center; }
 .letter-decoration.is-open { animation: letter-open .55s ease-out both; }
 .letter-view-backdrop { position: fixed; z-index: 60; inset: 0; display: grid; place-items: center; padding: 18px; background: #352332a8; }
