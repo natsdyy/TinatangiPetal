@@ -181,6 +181,13 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
 .home-faq details { border-top: 1px solid #eadde0; padding: 17px 0; color: #49333f; }
 .home-faq summary { cursor: pointer; font-weight: 750; }
 .home-faq details p { margin-top: 9px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.home-contact { width: min(1200px, calc(100% - 88px)); margin: 0 auto; padding: 70px 0 90px; border-top: 1px solid #eee1e3; text-align: center; }
+.home-contact h2 { font: 400 clamp(34px, 4vw, 52px)/1 var(--serif); color: #392831; }
+.home-contact > p:not(.home-eyebrow) { margin: 14px auto 28px; color: var(--muted); }
+.home-contact-links { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; text-align: left; }
+.home-contact-links a, .home-contact-links div { display: grid; gap: 4px; padding: 16px; border: 1px solid #eadde0; border-radius: 14px; background: #fffdfb; color: var(--plum-dark); text-decoration: none; }
+.home-contact-links a:hover { border-color: #b8849d; background: #fff8fb; }
+.home-contact-links span { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
 @media (max-width: 760px) {
   .home-header { width: calc(100% - 28px); min-height: 58px; }
   .home-header .brand { min-width: 0; font-size: 21px; }
@@ -198,9 +205,11 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
   .home-flower-two { width: 29%; }
   .home-note { right: 3%; bottom: 19%; font-size: 15px; padding: 8px 12px; }
   .home-explainer, .home-faq { width: calc(100% - 32px); padding: 58px 0; }
+  .home-contact { width: calc(100% - 32px); padding: 58px 0 70px; }
   .home-explainer h2, .home-faq h2 { font-size: 42px; }
   .home-services { grid-template-columns: 1fr 1fr; gap: 9px; }
   .home-service { min-height: 175px; padding: 14px; }
+  .home-contact-links { grid-template-columns: 1fr; }
   .home-service h3 { margin-top: 16px; font-size: 21px; }
   .home-samples { width: calc(100% - 32px); padding: 22px 0 58px; }
   .sample-grid { gap: 8px; margin-top: 22px; }
