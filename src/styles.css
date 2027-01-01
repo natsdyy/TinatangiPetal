@@ -132,7 +132,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
 .creation-option-icon { flex-shrink: 0; stroke-width: 1.6; }
 .creation-option-copy { flex: 1; min-width: 0; }
 .home-header { min-height: 76px; }
+.home-header-actions { display: flex; align-items: center; gap: 8px; }
 .home-header-link { min-height: 37px; }
+.home-feedback-link { min-height: 37px; color: var(--plum-dark); text-decoration: none; }
 .home-main { width: min(1200px, calc(100% - 88px)); min-height: calc(100svh - 77px); margin: 0 auto; display: grid; grid-template-columns: .9fr 1.1fr; align-items: center; gap: 60px; }
 .home-copy { padding-block: 50px; }
 .home-eyebrow { margin-bottom: 18px; color: var(--plum); font-size: 13px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
@@ -193,6 +195,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
   .home-header .brand { min-width: 0; font-size: 21px; }
   .home-header .brand span { overflow: hidden; text-overflow: ellipsis; }
   .home-header-link { min-height: 33px; padding-inline: 11px; font-size: 11px; }
+  .home-feedback-link { display: none; }
   .home-main { width: calc(100% - 32px); min-height: calc(100svh - 59px); display: flex; flex-direction: column; justify-content: center; gap: 8px; }
   .home-copy { padding: 24px 4px 0; text-align: center; }
   .home-eyebrow { margin-bottom: 12px; font-size: 10px; }
