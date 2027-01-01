@@ -48,6 +48,9 @@ export default function App() {
   const [showHome, setShowHome] = useState(() => !Boolean(readShare(window.location.search)))
   const [showRecipientCta, setShowRecipientCta] = useState(false)
   const [creationPickerOpen, setCreationPickerOpen] = useState(false)
+  const [partnershipAnnouncementOpen, setPartnershipAnnouncementOpen] = useState(() => {
+    try { return !localStorage.getItem('tinatangi-partnership-announcement-seen') } catch { return true }
+  })
   const [stageBackground, setStageBackground] = useState<'blush' | 'lavender' | 'sage'>('blush')
   const [giftWrapAsset, setGiftWrapAsset] = useState('/assets/GiftWrap/image.png')
   const [musicPlaying, setMusicPlaying] = useState(false)
@@ -126,10 +129,18 @@ export default function App() {
   }, [musicOpen])
 
   useEffect(() => {
+    document.querySelector('.home-contact')?.setAttribute('id', 'contact')
     function openContact(event: MouseEvent) {
       const target = event.target
-      if (!(target instanceof Element) || !target.closest('.home-feedback-link')) return
+      if (!(target instanceof Element)) return
+      const feedbackLink = target.closest('.home-feedback-link')
+      const partnershipLink = target.closest('.partnership-email')
+      if (!feedbackLink && !partnershipLink) return
       event.preventDefault()
+      if (partnershipLink) {
+        setPartnershipAnnouncementOpen(false)
+        localStorage.setItem('tinatangi-partnership-announcement-seen', '1')
+      }
       document.querySelector('.home-contact')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }
     document.addEventListener('click', openContact)
@@ -227,7 +238,7 @@ export default function App() {
     }
   }
 
-  if (showHome) return <div className="home-page">
+  if (showHome) return <div className="home-page">{partnershipAnnouncementOpen && <div className="creation-picker-backdrop" onClick={() => { setPartnershipAnnouncementOpen(false); localStorage.setItem('tinatangi-partnership-announcement-seen', '1') }}><section className="creation-picker partnership-announcement" role="dialog" aria-modal="true" aria-labelledby="partnership-announcement-title" onClick={(event) => event.stopPropagation()}><button autoFocus type="button" className="icon-button creation-picker-close" aria-label="Close partnership announcement" onClick={() => { setPartnershipAnnouncementOpen(false); localStorage.setItem('tinatangi-partnership-announcement-seen', '1') }}><X size={20} /></button><p className="home-eyebrow">Announcement</p><h2 id="partnership-announcement-title">Looking for flower shop partners</h2><p>Tinatangi Blooms is open to partnerships and creative collaborations with flower stores, florists, and gift shops.</p><p>Would you like to feature your flowers, create a special collection, or work together on something thoughtful?</p><a className="primary-button partnership-email" href="mailto:Charleslouiealvaran@gmail.com?subject=Flower%20shop%20partnership%20with%20Tinatangi%20Blooms">Let’s collaborate</a><button type="button" className="secondary-button partnership-later" onClick={() => { setPartnershipAnnouncementOpen(false); localStorage.setItem('tinatangi-partnership-announcement-seen', '1') }}>Maybe later</button></section></div>}
     <header className="site-header"><div className="header-inner home-header"><div className="brand flex items-center"><img src={`${import.meta.env.BASE_URL}petal.svg`} alt="" /><span>Tinatangi <i>Blooms</i></span></div><div className="home-header-actions"><a className="secondary-button home-feedback-link" href="mailto:Charleslouiealvaran@gmail.com?subject=Tinatangi%20Blooms%20suggestion">Suggestions / concerns?</a><button type="button" className="secondary-button home-header-link" onClick={() => setShowHome(false)}>Build a bouquet</button></div></div></header>
     <main className="home-main">
       <section className="home-copy"><p className="home-eyebrow">A little joy, made by you</p><h1>Send flowers<br /><i>with feeling.</i></h1><p className="home-description">Create a bouquet that feels personal, add a note, and share a tiny moment of joy with someone special.</p><button type="button" className="primary-button home-cta" onClick={() => setCreationPickerOpen(true)}><Sparkles size={17} /> Create something special</button><p className="home-caption">No account needed · Save and share in seconds</p></section>

@@ -104,7 +104,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
 .more-tabs-button { display: none; }
 .desktop-background-tab { position: relative; }
 .desktop-share-tab { display: none !important; }
-.desktop-giftwrap-tab { display: none !important; }
+.desktop-giftwrap-tab { display: flex !important; }
 .desktop-background-menu { position: absolute; z-index: 5; right: 10px; top: 75px; display: flex; gap: 12px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; background: #fffdfb; box-shadow: 0 10px 28px #70415822; }
 .desktop-background-menu button { display: block; width: 28px; height: 28px; min-height: 28px; padding: 0; border: 2px solid #fff; border-radius: 50%; }
 .more-tabs-menu { position: absolute; right: 12px; bottom: calc(100% + 8px); z-index: 20; display: grid; width: min(200px, calc(100vw - 24px)); min-width: 180px; padding: 7px; border: 1px solid var(--line); border-radius: 16px; background: #fffdfb; box-shadow: 0 14px 34px #5731412b; }
@@ -190,6 +190,11 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
 .home-contact-links a, .home-contact-links div { display: grid; gap: 4px; padding: 16px; border: 1px solid #eadde0; border-radius: 14px; background: #fffdfb; color: var(--plum-dark); text-decoration: none; }
 .home-contact-links a:hover { border-color: #b8849d; background: #fff8fb; }
 .home-contact-links span { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.partnership-announcement { text-align: center; }
+.partnership-announcement h2 { margin-top: 4px; font: 400 clamp(34px, 6vw, 52px)/.98 var(--serif); color: #392831; }
+.partnership-announcement p:not(.home-eyebrow) { margin: 12px auto 0; max-width: 430px; color: var(--muted); line-height: 1.5; }
+.partnership-email { margin-top: 22px; text-decoration: none; }
+.partnership-later { display: flex; width: 100%; margin-top: 10px; justify-content: center; }
 @media (max-width: 760px) {
   .home-header { width: calc(100% - 28px); min-height: 58px; }
   .home-header .brand { min-width: 0; font-size: 21px; }
